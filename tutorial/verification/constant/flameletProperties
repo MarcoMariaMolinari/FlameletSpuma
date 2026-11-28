@@ -1,0 +1,9 @@
+FoamFile { version 2.0; format ascii; class dictionary; location "constant"; object flameletProperties; }
+// Synthetic two-flamelet table (chi = 0 and 1e6 1/s), one species: a numerical
+// scalar-transport check, not a combustion validation.
+libraryPath     "constant/PDF-Library";
+species         (gas);
+pRef            101325;
+chiModel        lesConsistent;
+Sct             0.7;
+Cchi            2;

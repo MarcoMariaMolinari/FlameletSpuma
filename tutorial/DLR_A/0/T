@@ -1,0 +1,27 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      T;
+}
+
+// T is overwritten by the table look-up on cells and on all boundary faces; the values below
+// only provide storage for the field. In the DLR-A table T(Z=1) = T(Z=0) = 292 K.
+dimensions      [0 0 0 1 0 0 0];
+
+internalField   uniform 292;
+
+boundaryField
+{
+    fuelInlet       { type fixedValue; value uniform 292; }
+    coflowInlet     { type fixedValue; value uniform 292; }
+    pipeWall        { type zeroGradient; }
+    pipeOuter       { type zeroGradient; }
+    lateral         { type inletOutlet; inletValue uniform 292; value uniform 292; }
+    outlet          { type inletOutlet; inletValue uniform 292; value uniform 292; }
+}

@@ -1,0 +1,107 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+// Time-accurate PIMPLE without under-relaxation, as tutorial/DLR_A. With buoyancy on the
+// solver solves p_rgh (same settings as p); pMin/pMax act on p.
+// Same linear-solver settings as the tutorial/DLR_A production LES (p 1e-10, relTol 0.01;
+// U, Z, Zvar 1e-12, relTol 0.1; final correctors relTol 0). nNonOrthogonalCorrectors 0:
+// the blockMesh cube is exactly orthogonal, so a non-orthogonal correction does no work.
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solvers
+{
+    "rho.*"
+    {
+        solver          diagonal;
+    }
+
+    p
+    {
+        solver          PCG;
+        preconditioner  aDIC;
+        tolerance       1e-10;
+        minIter         1;
+        relTol          0.01;
+    }
+    pFinal
+    {
+        $p;
+        relTol          0;
+    }
+    // With buoyancy on the solver solves p_rgh; same settings as p/pFinal.
+    p_rgh
+    {
+        $p;
+    }
+    p_rghFinal
+    {
+        $pFinal;
+    }
+
+    "(U|Z|Zvar)"                     // 'Zvar' added: the regex (U|Z) does NOT match it
+    {
+        solver          PBiCGStab;   // asymmetric matrices, runs on the GPU
+        preconditioner  aDILU;       // GPU preconditioner
+        tolerance       1e-12;
+        minIter         1;
+        relTol          0.1;
+    }
+    "(U|Z|Zvar)Final"
+    {
+        solver          PBiCGStab;
+        preconditioner  aDILU;
+        tolerance       1e-12;
+        minIter         1;
+        relTol          0;
+    }
+}
+
+PIMPLE
+{
+    momentumPredictor        yes;     // U coupled to the new grad(p) before the Rhie-Chow ddtCorr
+    nOuterCorrectors         2;
+    nCorrectors              3;
+    nNonOrthogonalCorrectors 0;
+
+    transonic                no;
+    consistent               no;
+
+    // Absolute pressure limits (pressureControl), wide band [0.4, 3.0] atm. Backstop
+    // only: a 'pressureControl: p' line in the log is a symptom of a problem.
+    pMin                     40000;   // 0.4 atm absolute
+    pMax                     300000;  // 3.0 atm absolute
+}
+
+cache
+{
+    grad(U);
+    grad(Z);
+    grad(Zvar);
+}
+
+relaxationFactors
+{
+    fields
+    {
+        p               1;
+        p_rgh           1;
+        rho             1;
+    }
+    equations
+    {
+        U               1;
+        Z               1;
+        Zvar            1;
+    }
+}
+
+
+// ************************************************************************* //

@@ -1,0 +1,23 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      p;
+}
+
+// With buoyancy on p is calculated from p_rgh (p = p_rgh + rho*gh, and gh = 0 here).
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 99000;
+
+boundaryField
+{
+    fuel        { type calculated; value uniform 99000; }
+    oxidizer    { type calculated; value uniform 99000; }
+    sides       { type calculated; value uniform 99000; }
+}

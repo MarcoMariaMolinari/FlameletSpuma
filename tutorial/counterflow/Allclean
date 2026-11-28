@@ -1,0 +1,13 @@
+#!/bin/sh
+# Remove everything ./Allrun creates; the case sources (0.orig, constant, system) stay.
+set -eu
+cd "$(dirname "$0")"
+rm -rf 0 processor* constant/polyMesh log.*
+rm -f system/meshSize system/decomposeSize system/benchmarkControl
+for d in [0-9]*
+do
+    case "$d" in
+        *[!0-9.e+-]*) ;;            # not a time directory (for example 0.orig)
+        *) rm -rf "$d" ;;
+    esac
+done

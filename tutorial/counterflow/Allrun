@@ -1,0 +1,156 @@
+#!/bin/sh
+# Synthetic reacting counterflow on an N^3 cube: performance and scaling benchmark,
+# not a physical validation case.
+#
+#   ./Allrun [N] [NPROCS]        defaults: N = 64 cells per side, NPROCS = 1
+#
+# NPROCS is the number of MPI ranks (one per GPU); NPROCS > 1 decomposes the case
+# (hierarchical) and runs the solver with $MPIRUN -np NPROCS ... -parallel.
+# Environment overrides:
+#   POOL_SIZE   device memory pool per rank in GiB (-poolSize), default 8
+#   MPIRUN      MPI launcher, default "mpirun" (add binding/GPU options here if needed)
+#
+# Steps: 0.orig -> 0, blockMesh, analytic initial fields (python3 writeInitialFields.py),
+# conditioning run to t = 0.04 s (adaptive time step, maxCo 0.4), then the timed
+# benchmark: restart from t = 0.04 s, 10 warm-up + 100 timed steps at the fixed time step
+# 7e-7 s. Conditioning end time, time step and step counts are the same for every N;
+# every N is conditioned on its own mesh (see README.md for how this differs from the
+# published large-N measurements).
+set -eu
+cd "$(dirname "$0")"
+
+N=${1:-64}
+NPROCS=${2:-1}
+POOL_SIZE=${POOL_SIZE:-8}
+MPIRUN=${MPIRUN:-mpirun}
+
+T_COND=0.04      # endTime in system/controlDict
+DT=7e-7          # benchmark time step [s]
+WARMUP=10
+TIMED=100
+
+: "${WM_PROJECT_DIR:?Source SPUMA etc/bashrc first}"
+[ -f ../DLR_A/PDF-Library/LookUpTable.out ] || {
+    echo "counterflow: table ../DLR_A/PDF-Library not found." >&2
+    echo "  Make it first: (cd ../DLR_A && python3 ../../flameGenerator/makeTable.py)" >&2
+    exit 1
+}
+[ ! -e 0 ] || { echo "counterflow: case already run, use ./Allclean first" >&2; exit 1; }
+
+solver()
+{
+    if [ "$NPROCS" -gt 1 ]
+    then
+        $MPIRUN -np "$NPROCS" flameletSpumaFoam -parallel \
+            -pool fixedSizeMemoryPool -poolSize "$POOL_SIZE"
+    else
+        flameletSpumaFoam -pool fixedSizeMemoryPool -poolSize "$POOL_SIZE"
+    fi
+}
+
+# Copies the solver output to log.$1 and writes the wall-clock time (time.time(), s)
+# at which each "ExecutionTime =" line (end of a time step) arrives to log.$1.stamps.
+stamp()
+{
+    python3 -u -c '
+import sys, time
+with open(sys.argv[1], "w") as log, open(sys.argv[2], "w") as st:
+    st.write("start %.6f\n" % time.time()); st.flush()
+    for line in sys.stdin:
+        now = time.time()
+        log.write(line); log.flush()
+        if line.startswith("ExecutionTime = "):
+            st.write("step %.6f\n" % now); st.flush()
+' "log.$1" "log.$1.stamps"
+}
+
+runSolver()
+{
+    solver 2>&1 | stamp "$1"
+    grep -q '^End' "log.$1" || { echo "counterflow: $1 failed, see log.$1" >&2; exit 1; }
+}
+
+# Mesh and initial fields
+rm -f system/benchmarkControl
+echo "N $N;" > system/meshSize
+cp -r 0.orig 0
+blockMesh > log.blockMesh 2>&1
+python3 writeInitialFields.py "$N" > log.writeInitialFields 2>&1
+
+# Decomposition: hierarchical n = (nx ny nz), nx >= ny >= nz, nx*ny*nz = NPROCS, most compact
+if [ "$NPROCS" -gt 1 ]
+then
+    set -- $(awk -v p="$NPROCS" 'BEGIN {
+        best = 3*p + 1
+        for (a = 1; a <= p; a++) if (p % a == 0)
+            for (b = 1; b <= a; b++) if ((p/a) % b == 0) {
+                c = p/a/b
+                if (c <= b && a + b + c < best) { best = a + b + c; x = a; y = b; z = c }
+            }
+        print x, y, z }')
+    printf 'numberOfSubdomains %s;\nhierarchicalCoeffs { n (%s %s %s); order xyz; }\n' \
+        "$NPROCS" "$1" "$2" "$3" > system/decomposeSize
+    decomposePar > log.decomposePar 2>&1
+fi
+
+# Conditioning run: 0 -> 0.04 s
+runSolver conditioning
+
+# Timed benchmark: WARMUP + TIMED steps at fixed dt from the conditioned state, no writes
+NSTEPS=$((WARMUP + TIMED))
+END=$(awk -v t="$T_COND" -v dt="$DT" -v n="$NSTEPS" 'BEGIN { printf "%.10g", t + n*dt }')
+cat > system/benchmarkControl <<EOF
+startFrom       latestTime;
+endTime         $END;
+deltaT          $DT;
+adjustTimeStep  no;
+writeControl    timeStep;
+writeInterval   100000;
+runTimeModifiable false;
+EOF
+runSolver benchmark
+
+# Wall-clock seconds per step from the arrival times of the step-end lines
+# (log.benchmark.stamps), mean over steps WARMUP+1..WARMUP+TIMED: (t110 - t10)/100.
+# This is the measure of the published campaign; ExecutionTime in the log is process
+# CPU time and reads a few percent below wall time on GPU.
+awk -v w="$WARMUP" -v n="$TIMED" -v cells="$((N*N*N))" -v np="$NPROCS" '
+    $1 == "start" { e[0] = $2 }
+    $1 == "step"  { k++; e[k] = $2 }
+    END {
+        if (k < w + n) { print "counterflow: only " k " steps in log.benchmark" > "/dev/stderr"; exit 1 }
+        print "wall-clock time per step (end-of-step timestamps)"
+        printf "step   1  %8.4f s  (includes start-up)\n", e[1] - e[0]
+        for (i = 2; i <= k; i++)
+            printf "step %3d  %8.4f s%s\n", i, e[i] - e[i-1], (i <= w ? "  (warm-up)" : "")
+        s = (e[w+n] - e[w])/n
+        printf "cells %d, ranks %d: %.4f s per step (wall, mean of steps %d-%d), %.3g cell-steps/s\n",
+            cells, np, s, w + 1, w + n, cells/s
+    }' log.benchmark.stamps | tee log.timing
+
+# Steady-state check: the timing is meaningful only if the work per step is settled.
+# Compare the first and second half of the timed steps: mean wall time per step
+# (log.benchmark.stamps) and mean total p_rgh iterations per step (all solves of the
+# step, log.benchmark). Warn if either differs by more than 10 % between the halves
+# (then lengthen the conditioning run). Single-solve iteration counts are too small
+# (a few iterations) for a relative test.
+awk -v w="$WARMUP" -v n="$TIMED" '
+    FNR == 1 { f++ }
+    f == 1 && $1 == "step" { k++; e[k] = $2 }
+    f == 2 && /^Time = / { j++ }
+    f == 2 && /Solving for p_rgh/ && j > w && j <= w + n {
+        match($0, /No Iterations [0-9]+/); it[j] += substr($0, RSTART + 14) + 0
+    }
+    END {
+        h = int(n/2)
+        t1 = (e[w+h] - e[w])/h;  t2 = (e[w+n] - e[w+h])/(n - h)
+        for (i = w + 1; i <= w + h; i++) i1 += it[i]
+        for (i = w + h + 1; i <= w + n; i++) i2 += it[i]
+        i1 /= h; i2 /= n - h
+        dt = (t2 - t1)/t1; di = (i1 > 0) ? (i2 - i1)/i1 : 0
+        printf "halves of the timed steps: %.4f / %.4f s per step (%+.1f %%), %.1f / %.1f p_rgh iterations per step (%+.1f %%)\n",
+            t1, t2, 100*dt, i1, i2, 100*di
+        if (dt > 0.1 || dt < -0.1 || di > 0.1 || di < -0.1)
+            print "WARNING: work per step not settled: lengthen the conditioning run"
+        else print "work per step settled (both halves within 10 %)"
+    }' log.benchmark.stamps log.benchmark | tee -a log.timing

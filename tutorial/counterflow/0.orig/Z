@@ -1,0 +1,24 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      Z;
+}
+
+// Internal field set by writeInitialFields.py. Pure fuel (Z = 1) and pure oxidizer (Z = 0)
+// streams; zero gradient on the lateral faces, where the mixed products leave the domain.
+dimensions      [0 0 0 0 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    fuel        { type fixedValue; value uniform 1; }
+    oxidizer    { type fixedValue; value uniform 0; }
+    sides       { type zeroGradient; }
+}

@@ -1,0 +1,112 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+// Time-accurate PIMPLE without under-relaxation. With buoyancy on the solver solves
+// p_rgh (same settings as p); pMin/pMax act on p.
+// Linear solvers: tight absolute tolerances (1e-12 transport, 1e-10 p) with minIter 1.
+// The domain is mostly at rest, so the normalised initial residuals of U and Z can fall
+// below a looser tolerance and the equations would not be solved at all.
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solvers
+{
+    "rho.*"
+    {
+        solver          diagonal;
+    }
+
+    p
+    {
+        solver          PCG;
+        preconditioner  aDIC;
+        tolerance       1e-10;
+        minIter         1;
+        relTol          0.01;
+    }
+    pFinal
+    {
+        $p;
+        relTol          0;
+    }
+    // With buoyancy on the solver solves p_rgh; same settings as p/pFinal.
+    p_rgh
+    {
+        $p;
+    }
+    p_rghFinal
+    {
+        $pFinal;
+    }
+
+    "(U|Z|Zvar)"                     // 'Zvar' added: the regex (U|Z) does NOT match it
+    {
+        solver          PBiCGStab;   // asymmetric matrices, runs on the GPU
+        preconditioner  aDILU;       // GPU preconditioner
+        tolerance       1e-12;
+        minIter         1;
+        relTol          0.1;
+    }
+    "(U|Z|Zvar)Final"
+    {
+        solver          PBiCGStab;
+        preconditioner  aDILU;
+        tolerance       1e-12;
+        minIter         1;
+        relTol          0;
+    }
+}
+
+PIMPLE
+{
+    momentumPredictor        yes;     // U coupled to the new grad(p) before the Rhie-Chow ddtCorr
+    nOuterCorrectors         2;
+    nCorrectors              3;
+    nNonOrthogonalCorrectors 1;
+
+    transonic                no;
+    consistent               no;
+
+    // Absolute pressure limits (pressureControl), wide band [0.4, 3.0] atm. They are
+    // required: with the waveTransmissive outlet no pressure patch fixes the value, so
+    // pMinFactor/pMaxFactor have no reference pressure. With both pMin and pMax present the
+    // factor branch is skipped. This is a backstop only: a 'pressureControl: p' line in the
+    // log is a symptom of a problem.
+    pMin                     40000;   // 0.4 atm absolute
+    pMax                     300000;  // 3.0 atm absolute
+}
+
+// Time-accurate transient: no under-relaxation, so p.relax() is the identity and
+// phi (Rhie-Chow) and U = HbyA - rAU*grad(p) see the same p.
+cache
+{
+    grad(U);
+    grad(Z);
+    grad(Zvar);
+}
+
+relaxationFactors
+{
+    fields
+    {
+        p               1;
+        p_rgh           1;
+        rho             1;
+    }
+    equations
+    {
+        U               1;
+        Z               1;
+        Zvar            1;
+    }
+}
+
+
+// ************************************************************************* //

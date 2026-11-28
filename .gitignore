@@ -1,0 +1,26 @@
+# Build products
+**/Make/linux*/
+lnInclude/
+platforms/
+*.o
+*.so
+# Runtime products
+processor*/
+processors*/
+dynamicCode/
+/tutorial/*/constant/polyMesh/
+/tutorial/*/[1-9]*/
+/tutorial/*/0.*/
+/tutorial/verification/postProcessing/
+/tutorial/DLR_A/PDF-Library.work/
+/tutorial/DLR_A/PDF-Library/PDF-Library
+log
+log.*
+*.log
+*.err
+# Python/editor caches
+__pycache__/
+*.py[cod]
+*~
+*.swp
+.DS_Store

@@ -1,0 +1,24 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    location    "0";
+    object      U;
+}
+
+// Internal field and "sides" value set by writeInitialFields.py. Opposed 1 m/s streams;
+// the lateral faces let the flow leave (or re-enter) at the ambient pressure.
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    fuel        { type fixedValue; value uniform (1 0 0); }
+    oxidizer    { type fixedValue; value uniform (-1 0 0); }
+    sides       { type pressureInletOutletVelocity; value uniform (0 0 0); }
+}

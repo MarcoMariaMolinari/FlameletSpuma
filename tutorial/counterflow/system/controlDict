@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile { version 2.0; format ascii; class dictionary; location "system"; object controlDict; }
+
+application     flameletSpumaFoam;
+
+OptimisationSwitches
+{
+    experimentalDdtCorr 1;      // used together with the schemes in system/fvSchemes
+}
+
+// Conditioning run: from the analytic initial fields to t = 0.04 s (two inlet-to-plane
+// transits at 1 m/s) with an adaptive time step; the same end time for every N.
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         0.04;
+
+deltaT          7e-7;           // first step
+adjustTimeStep  yes;
+maxCo           0.4;
+maxDeltaT       5e-5;
+
+writeControl    adjustableRunTime;
+writeInterval   0.0025;
+purgeWrite      2;
+
+writeFormat     binary;
+writePrecision  12;
+writeCompression off;
+timeFormat      general;
+timePrecision   12;
+runTimeModifiable true;
+
+functions {}
+
+// Timed benchmark: ./Allrun writes system/benchmarkControl (restart from the latest time,
+// 10 + 100 steps at the fixed time step 7e-7 s, no writes), which overrides the entries above.
+#sinclude "benchmarkControl"

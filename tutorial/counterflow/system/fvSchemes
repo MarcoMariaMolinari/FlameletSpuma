@@ -1,0 +1,26 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+// Same schemes as tutorial/DLR_A (used with experimentalDdtCorr 1 in controlDict):
+//   - ddt Euler.
+//   - div(phi,U) Gauss LUST grad(U) (0.75 linear + 0.25 linearUpwind): damps the
+//     odd-even (2 Delta) mode without broadband dissipation.
+//   - Z and Zvar: Gamma01, bounded in [0,1].
+//   - grad(p) never cell-limited; laplacian/snGrad 'corrected' (orthogonal mesh here).
+FoamFile { version 2.0; format ascii; class dictionary; object fvSchemes; }
+ddtSchemes          { default Euler; }
+gradSchemes
+{
+    default         Gauss linear;
+    grad(p)         Gauss linear;                 // never cell-limited
+}
+divSchemes
+{
+    default         Gauss linear;                 // dev2 stress term (the only other div)
+    div(phi,U)      Gauss LUST grad(U);
+    div(phi,Z)      Gauss Gamma01 1;              // NVD, bounded in [0,1]
+    div(phi,Zvar)   Gauss Gamma01 1;              // same as Z
+}
+laplacianSchemes    { default Gauss linear corrected; }
+interpolationSchemes{ default linear; }
+snGradSchemes       { default corrected; }                // consistent with the laplacian

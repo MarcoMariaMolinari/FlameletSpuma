@@ -1,0 +1,126 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+// Body of the 'sampling' function object (mean fields from favreAverage).
+// Used in controlDict as:  functions { sampling { #include "sampling" } }
+// Output: postProcessing/sampling/<t>/<set>_<fields>.csv
+
+type            sets;
+libs            (sampling);
+interpolationScheme cellPoint;
+setFormat       csv;
+writeControl    writeTime;
+
+fields
+(
+    rhoMean rhoZMean rhoZZMean rhoTMean rhoTTMean rhoZvarMean ZvarMean ZMean ZPrime2Mean TMean TPrime2Mean UMean UPrime2Mean rhoUMean rhoCH4Mean rhoO2Mean rhoN2Mean rhoH2OMean rhoCO2Mean rhoCOMean rhoH2Mean rhoOHMean rhoNOMean
+);
+
+sets
+{
+    axis
+    {
+        type uniform; axis xyz;
+        start (0 0 0);
+        end   (1.2 0 0);
+        nPoints 2401;
+    }
+    x0p125_y
+    {
+        type uniform; axis xyz;
+        start (0.001 -0.0152 0);
+        end   (0.001 0.0152 0);
+        nPoints 801;
+    }
+    x0p125_z
+    {
+        type uniform; axis xyz;
+        start (0.001 0 -0.0152);
+        end   (0.001 0 0.0152);
+        nPoints 801;
+    }
+    x5_y
+    {
+        type uniform; axis xyz;
+        start (0.04 -0.0225 0);
+        end   (0.04 0.0225 0);
+        nPoints 801;
+    }
+    x5_z
+    {
+        type uniform; axis xyz;
+        start (0.04 0 -0.0225);
+        end   (0.04 0 0.0225);
+        nPoints 801;
+    }
+    x10_y
+    {
+        type uniform; axis xyz;
+        start (0.08 -0.0312 0);
+        end   (0.08 0.0312 0);
+        nPoints 801;
+    }
+    x10_z
+    {
+        type uniform; axis xyz;
+        start (0.08 0 -0.0312);
+        end   (0.08 0 0.0312);
+        nPoints 801;
+    }
+    x20_y
+    {
+        type uniform; axis xyz;
+        start (0.16 -0.0575 0);
+        end   (0.16 0.0575 0);
+        nPoints 801;
+    }
+    x20_z
+    {
+        type uniform; axis xyz;
+        start (0.16 0 -0.0575);
+        end   (0.16 0 0.0575);
+        nPoints 801;
+    }
+    x40_y
+    {
+        type uniform; axis xyz;
+        start (0.32 -0.1 0);
+        end   (0.32 0.1 0);
+        nPoints 801;
+    }
+    x40_z
+    {
+        type uniform; axis xyz;
+        start (0.32 0 -0.1);
+        end   (0.32 0 0.1);
+        nPoints 801;
+    }
+    x60_y
+    {
+        type uniform; axis xyz;
+        start (0.48 -0.1725 0);
+        end   (0.48 0.1725 0);
+        nPoints 801;
+    }
+    x60_z
+    {
+        type uniform; axis xyz;
+        start (0.48 0 -0.1725);
+        end   (0.48 0 0.1725);
+        nPoints 801;
+    }
+    x80_y
+    {
+        type uniform; axis xyz;
+        start (0.64 -0.1725 0);
+        end   (0.64 0.1725 0);
+        nPoints 801;
+    }
+    x80_z
+    {
+        type uniform; axis xyz;
+        start (0.64 0 -0.1725);
+        end   (0.64 0 0.1725);
+        nPoints 801;
+    }
+}

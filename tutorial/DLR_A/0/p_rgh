@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      p_rgh;
+}
+
+// Solved pressure variable with buoyancy on. The internal value is ignored: the solver sets
+// p_rgh = p - rho*gh after the initial table look-up.
+// fixedFluxPressure on inlets, walls and the slip lateral boundary: the gradient is set by
+// constrainPressure, including phig. Outlet: waveTransmissive. gh = 0 on the outlet plane
+// (x = hRef), so p = p_rgh there and fieldInf 99000 is the ambient pressure.
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 99000;
+
+boundaryField
+{
+    fuelInlet       { type fixedFluxPressure; value uniform 99000; }
+    pipeWall        { type fixedFluxPressure; value uniform 99000; }
+    pipeOuter       { type fixedFluxPressure; value uniform 99000; }
+    coflowInlet     { type fixedFluxPressure; value uniform 99000; }
+    lateral         { type fixedFluxPressure; value uniform 99000; }
+    outlet
+    {
+        type            waveTransmissive;
+        phi             phi;
+        rho             rho;
+        psi             thermo:psi;
+        gamma           1;
+        fieldInf        99000;
+        lInf            1.2;
+        value           uniform 99000;
+    }
+}

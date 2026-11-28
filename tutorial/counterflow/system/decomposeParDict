@@ -1,0 +1,15 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile { version 2.0; format ascii; class dictionary; location "system"; object decomposeParDict; }
+
+// One MPI rank per GPU. ./Allrun NPROCS writes system/decomposeSize
+// (numberOfSubdomains and hierarchicalCoeffs), which overrides the values below.
+numberOfSubdomains 8;
+method          hierarchical;
+hierarchicalCoeffs
+{
+    n           (2 2 2);
+    order       xyz;
+}
+#sinclude "decomposeSize"

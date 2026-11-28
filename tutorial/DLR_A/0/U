@@ -1,0 +1,104 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    location    "0";
+    object      U;
+}
+
+// Boundary conditions:
+//  fuelInlet  : internal 'mapped' recycling (mappedPatch in constant/polyMesh/boundary,
+//               sampleMode nearestCell, offset (Lrec 0 0) = (0.100531 0 0) m to the plane
+//               x = -24 mm, 3 d upstream of the nozzle exit). setAverage rescales the area
+//               average to U_b = 42.15 m/s every time step.
+//  coflowInlet: uniform 0.3 m/s; pipe walls noSlip.
+//  lateral    : slip (r = 0.40 m, Craya-Curtet number 0.94: no entrainment deficit).
+//  outlet     : inletOutlet (0 0 0).
+// Initial field (codeStream, evaluated by decomposePar on the full mesh):
+//  pipe (x<0, r<R): 1/7 power law with U_c = 1.2245 U_b (area average = U_b) plus three
+//  deterministic helical modes (u'x 12 % U_b, u'r/u'theta 6 % U_b, zero on axis and wall)
+//  to trigger transition in the recycled pipe; elsewhere the coflow (0.3 0 0).
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   #codeStream
+{
+    codeInclude
+    #{
+        #include "fvCFD.H"
+    #};
+    codeOptions
+    #{
+        -I$(LIB_SRC)/finiteVolume/lnInclude \
+        -I$(LIB_SRC)/meshTools/lnInclude
+    #};
+    codeLibs
+    #{
+        -lmeshTools \
+        -lfiniteVolume
+    #};
+    code
+    #{
+        const IOdictionary& d = static_cast<const IOdictionary&>(dict);
+        const fvMesh& mesh = refCast<const fvMesh>(d.db());
+        const vectorField& C = mesh.C();
+        const scalar R = 0.004, Ub = 42.15, Uc = 1.2245*Ub, Ucf = 0.3;
+        const scalar pi = constant::mathematical::pi;
+        const label m[3] = {2, 3, 5};
+        const scalar lam[3] = {4.0*R, 2.5*R, 1.6*R};
+        const scalar ph[3] = {0.0, 1.3, 2.9};
+        vectorField U(C.size(), vector(Ucf, 0, 0));
+        forAll(C, i)
+        {
+            const scalar x = C[i].x(), y = C[i].y(), z = C[i].z();
+            const scalar r = Foam::sqrt(y*y + z*z);
+            if (x < 0 && r < R)
+            {
+                const scalar th = Foam::atan2(z, y);
+                const scalar eta = r/R;
+                const scalar env = Foam::sin(pi*eta);
+                scalar ux = Uc*Foam::pow(Foam::max(1.0 - eta, 0.0), 1.0/7.0);
+                scalar ur = 0, ut = 0;
+                for (label k = 0; k < 3; ++k)
+                {
+                    const scalar a = m[k]*th + 2.0*pi*x/lam[k] + ph[k];
+                    ux += 0.12*Ub*env*Foam::sin(a)/Foam::sqrt(3.0);
+                    ur += 0.06*Ub*env*Foam::cos(a)/Foam::sqrt(3.0);
+                    ut += 0.06*Ub*env*Foam::sin(a + 0.7)/Foam::sqrt(3.0);
+                }
+                U[i] = vector
+                (
+                    ux,
+                    ur*Foam::cos(th) - ut*Foam::sin(th),
+                    ur*Foam::sin(th) + ut*Foam::cos(th)
+                );
+            }
+        }
+        U.writeEntry("", os);
+    #};
+};
+
+boundaryField
+{
+    fuelInlet
+    {
+        type            mapped;
+        interpolationScheme cell;
+        setAverage      true;
+        average         (42.15 0 0);
+        value           uniform (42.15 0 0);
+    }
+    pipeWall        { type noSlip; }
+    pipeOuter       { type noSlip; }
+    coflowInlet     { type fixedValue; value uniform (0.3 0 0); }
+    lateral         { type slip; }
+    outlet
+    {
+        type            inletOutlet;
+        inletValue      uniform (0 0 0);
+        value           uniform (0.3 0 0);
+    }
+}

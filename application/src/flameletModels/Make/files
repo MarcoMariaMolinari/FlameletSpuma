@@ -1,0 +1,7 @@
+io/flameletTable.C
+gpu/flameletTableGPU.cu
+gpu/tableBoundsGPU.cu
+gpu/flameletTableGPU_bridge.C
+boundaryConditions/gpuMapped/gpuMappedFvPatchVectorField.C
+
+LIB = $(FOAM_USER_LIBBIN)/libflameletModels

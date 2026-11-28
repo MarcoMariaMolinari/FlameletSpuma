@@ -1,0 +1,26 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      turbulenceProperties;
+}
+
+simulationType  LES;
+
+LES
+{
+    LESModel        WALE;
+    turbulence      on;
+    printCoeffs     on;
+    delta           cubeRootVol;    // the chi closure of the solver uses its own
+                                    // delta = cbrt(V) (createFieldRefs.H)
+    cubeRootVolCoeffs
+    {
+        deltaCoeff      1;
+    }
+}

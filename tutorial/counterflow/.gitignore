@@ -1,0 +1,3 @@
+# The top-level rule /tutorial/*/0.*/ ignores generated time directories; the
+# pristine initial fields in 0.orig are case sources and must be tracked.
+!/0.orig/

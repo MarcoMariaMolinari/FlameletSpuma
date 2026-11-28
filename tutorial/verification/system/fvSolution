@@ -1,0 +1,16 @@
+FoamFile
+{ version 2.0; format ascii; class dictionary; location "system"; object fvSolution; }
+solvers
+{
+ "rho.*" { solver diagonal; }
+ p { solver PCG; preconditioner aDIC; tolerance 1e-12; relTol 0; }
+ pFinal { $p; }
+ "(U|Z|Zvar).*" { solver PBiCGStab; preconditioner aDILU; tolerance 1e-12; relTol 0; }
+}
+PIMPLE
+{
+ momentumPredictor yes; nOuterCorrectors 2; nCorrectors 2;
+ nNonOrthogonalCorrectors 0; transonic no; consistent no;
+ pMin 90000; pMax 110000;
+}
+relaxationFactors { fields { p 1; rho 1; } equations { U 1; Z 1; Zvar 1; } }

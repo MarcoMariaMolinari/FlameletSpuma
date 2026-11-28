@@ -1,0 +1,80 @@
+FlameletSpuma
+=============
+
+GPU solver (flameletSpumaFoam) for turbulent non-premixed flames with a steady
+laminar flamelet table (SLFM) and a presumed beta-PDF, plus the Python script
+that makes the table. The solver never calls Cantera: the table on disk is the
+only link between the two.
+
+Authors: Marco Maria Molinari, Davide Schintu, Davide Cavalieri,
+Alessandro Franzese, Pasquale Eduardo Lapenna, Pietro Paolo Ciottoli
+DIMA - Dipartimento di Ingegneria Meccanica e Aerospaziale,
+Sapienza Università di Roma (see AUTHORS)
+
+  application/            solver and library (SPUMA, CUDA, double precision)
+  flameGenerator/         makeTable.py: flamelet table with Cantera
+  tutorial/verification   128 cells, synthetic table: checks the installation
+  tutorial/DLR_A          DLR-A CH4/H2/N2 jet flame (TNF), reacting LES, 43.6 M cells
+  tutorial/counterflow    synthetic reacting counterflow on an N^3 cube: GPU scaling benchmark
+
+
+1. Build
+--------
+SPUMA, branch develop: https://gitlab.hpc.cineca.it/exafoam/spuma/-/tree/develop
+Build it with CUDA (have_cuda=true, NVARCH for your GPU) and
+WM_PRECISION_OPTION=DP. Then, in the same environment used for SPUMA:
+
+  source /path/to/spuma/etc/bashrc
+  ./Allwmake -j 4
+
+Result: $FOAM_USER_LIBBIN/libflameletModels.so, $FOAM_USER_APPBIN/flameletSpumaFoam.
+The .cu kernels are compiled by the SPUMA wmake CUDA rules (nvcc, sm_$NVARCH).
+
+
+2. Table
+--------
+The table of tutorial/DLR_A is included: tutorial/DLR_A/PDF-Library (114 MB,
+made with flameGenerator/makeTable.py and the SETTINGS shipped there). It is
+also the table of tutorial/counterflow. Make a new one only for other flames or
+settings; makeTable.py never overwrites an existing table directory, so set
+out= in SETTINGS to a new name (or move the old table aside).
+
+Needs Python 3 with Cantera 3.2, NumPy and SciPy. Edit SETTINGS at the top of
+flameGenerator/makeTable.py (streams, temperatures, pressure = pRef, chi axis,
+Z and Zvar axes: number of nodes or explicit lists;
+the values there are those of tutorial/DLR_A), then on a compute node:
+
+  python3 flameGenerator/makeTable.py
+
+It solves the counterflow flamelets, applies the beta-PDF, writes the table and
+validates it (PDF-Library/validation.json). Exit 0: table ready. Exit 75: time
+limit (max_seconds) reached, run it again to resume. Other: error.
+
+Table (format 0.4, adiabatic): PDF-Library/LookUpTable.out (chi_st of each
+flamelet) and PDF-Library/SR_k.bin, one file per flamelet k. For each node
+(Z, normalised variance S): temperature, density, viscosity, diffusivity
+D = Favre mean of lambda/(rho cp), mean local chi of the node and species.
+The solver looks up the flamelet by the local chi it computes, node by node.
+
+
+3. Run a case
+-------------
+constant/flameletProperties:
+
+  libraryPath  "PDF-Library";       // table (step 2)
+  pRef         99000;               // pressure of the table [Pa]
+  species      (CH4 O2 N2 H2O CO2 CO H2 OH NO);
+  chiModel     lesConsistent;       // or molecular (laminar), turbulent (RANS)
+  Sct          0.4;
+
+Fields: U, p (p_rgh with buoyancy on), T, Z and, for LES/RANS, Zvar.
+
+  tutorial/verification:  ./Allrun on a GPU node; log.solver ends with "End".
+  tutorial/DLR_A:         blockMesh                        (large-memory node)
+                          decomposePar
+                          mpirun -np 8 flameletSpumaFoam -parallel \
+                              -pool fixedSizeMemoryPool -poolSize 46
+  tutorial/counterflow:   ./Allrun [N] [NPROCS]   (uses the DLR_A table)
+                          prints the time per step; see tutorial/counterflow/README.md
+
+License: GPL-3.0-or-later (LICENSE).

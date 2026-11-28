@@ -1,0 +1,58 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      Z;
+}
+
+// Mixture fraction (Bilger). Pure fuel: Z = 1 (fixedValue). At Z = 1 the table is on the
+// mixing line, so the look-up gives the fuel state (T 292 K, rho 0.6825, stream composition)
+// at every chi.
+// Initial field: Z = 1 in the pipe (x<0, r<R), 0 elsewhere.
+dimensions      [0 0 0 0 0 0 0];
+
+internalField   #codeStream
+{
+    codeInclude
+    #{
+        #include "fvCFD.H"
+    #};
+    codeOptions
+    #{
+        -I$(LIB_SRC)/finiteVolume/lnInclude \
+        -I$(LIB_SRC)/meshTools/lnInclude
+    #};
+    codeLibs
+    #{
+        -lmeshTools \
+        -lfiniteVolume
+    #};
+    code
+    #{
+        const IOdictionary& d = static_cast<const IOdictionary&>(dict);
+        const fvMesh& mesh = refCast<const fvMesh>(d.db());
+        const vectorField& C = mesh.C();
+        scalarField Z(C.size(), 0.0);
+        forAll(C, i)
+        {
+            const scalar r = Foam::sqrt(sqr(C[i].y()) + sqr(C[i].z()));
+            if (C[i].x() < 0 && r < 0.004) Z[i] = 1.0;
+        }
+        Z.writeEntry("", os);
+    #};
+};
+
+boundaryField
+{
+    fuelInlet       { type fixedValue; value uniform 1; }
+    coflowInlet     { type fixedValue; value uniform 0; }
+    pipeWall        { type zeroGradient; }
+    pipeOuter       { type zeroGradient; }
+    lateral         { type inletOutlet; inletValue uniform 0; value uniform 0; }
+    outlet          { type inletOutlet; inletValue uniform 0; value uniform 0; }
+}

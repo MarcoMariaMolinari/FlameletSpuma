@@ -1,0 +1,24 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      p_rgh;
+}
+
+// Solved pressure variable with buoyancy on. The internal value is ignored: the solver sets
+// p_rgh = p - rho*gh after the initial table look-up. Ambient pressure on the lateral faces.
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 99000;
+
+boundaryField
+{
+    fuel        { type fixedFluxPressure; value uniform 99000; }
+    oxidizer    { type fixedFluxPressure; value uniform 99000; }
+    sides       { type fixedValue; value uniform 99000; }
+}

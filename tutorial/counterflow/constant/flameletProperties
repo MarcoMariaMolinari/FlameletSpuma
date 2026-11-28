@@ -1,0 +1,20 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile { version 2.0; format ascii; class dictionary; location "constant"; object flameletProperties; }
+
+// Same SLFM table as tutorial/DLR_A (GRI 3.0, unity Lewis number, 292/292 K, 99 000 Pa).
+// A relative libraryPath is resolved against the case directory.
+libraryPath     "../DLR_A/PDF-Library";
+pRef            99000;                              // pressure of the table [Pa]
+species         (CH4 O2 N2 H2O CO2 CO H2 OH NO);    // species read from the table and written
+
+// LES closure: transported Zvar, chi = resolved + subgrid, both from the same Sct.
+chiModel        lesConsistent;
+Sct             0.4;
+Cchi            2;
+Zeps            1e-3;     // pure-stream band where the presumed PDF is a Dirac (S = 0)
+
+buoyancy        on;       // p_rgh formulation; g = 0 in constant/g, so p_rgh = p
+diagInterval    50;       // print field min/max every N time steps
+monitorTableBounds true;  // log line "tableBounds": cells whose chi is outside the table range

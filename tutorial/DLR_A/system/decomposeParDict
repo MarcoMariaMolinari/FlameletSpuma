@@ -1,0 +1,4 @@
+FoamFile { version 2.0; format ascii; class dictionary; object decomposeParDict; }
+// Decomposition for the GPU solver: 8 subdomains = 2 nodes x 4 GPUs (1 rank per GPU), scotch.
+numberOfSubdomains 8;
+method          scotch;

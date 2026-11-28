@@ -1,0 +1,38 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile { version 2.0; format ascii; class dictionary; object blockMeshDict; }
+
+// 20 mm cube, N^3 uniform hexahedra. Fuel enters at x = -10 mm, oxidizer at x = +10 mm,
+// the four lateral faces ("sides") are pressure inlet/outlet boundaries.
+// N is set here; ./Allrun N writes system/meshSize ("N <value>;"), which overrides it.
+N               64;
+#sinclude "meshSize"
+
+convertToMeters 1;
+
+vertices
+(
+    (-0.01 -0.01 -0.01) ( 0.01 -0.01 -0.01) ( 0.01  0.01 -0.01) (-0.01  0.01 -0.01)
+    (-0.01 -0.01  0.01) ( 0.01 -0.01  0.01) ( 0.01  0.01  0.01) (-0.01  0.01  0.01)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) ($N $N $N) simpleGrading (1 1 1)
+);
+
+edges ();
+
+boundary
+(
+    fuel     { type patch; faces ((0 4 7 3)); }
+    oxidizer { type patch; faces ((1 2 6 5)); }
+    sides
+    {
+        type patch;
+        faces ((0 1 5 4) (3 7 6 2) (0 3 2 1) (4 5 6 7));
+    }
+);
+
+mergePatchPairs ();

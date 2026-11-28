@@ -1,0 +1,12 @@
+#!/bin/sh
+# Build in the environment of a SPUMA installation built with CUDA and DP:
+# load the same compilers/modules, source SPUMA etc/bashrc, then ./Allwmake.
+set -eu
+cd "$(dirname "$0")"
+: "${WM_PROJECT_DIR:?Source SPUMA etc/bashrc before running Allwmake}"
+if [ "${WM_PRECISION_OPTION:-}" != DP ] || [ "${have_cuda:-}" != true ]; then
+    echo 'FlameletSpuma requires SPUMA built with have_cuda=true and WM_PRECISION_OPTION=DP.' >&2
+    exit 1
+fi
+wmake "$@" libso application/src/flameletModels
+wmake "$@" application/solvers/flameletSpumaFoam

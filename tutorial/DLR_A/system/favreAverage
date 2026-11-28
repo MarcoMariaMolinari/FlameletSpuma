@@ -1,0 +1,212 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+
+// Favre and Reynolds averages (averaging starts at timeStart below).
+// Include inside functions{} of controlDict, before any function object that reads the means:
+//     functions { #include "favreAverage" }
+// The multiply objects must precede the fieldAverage (function objects run in order).
+// Same executeInterval 5 for multiply and fieldAverage: each sample is weighted by the
+// time step (base time), so the mean is a time average sampled every N steps.
+// Post-processing: Ztilde = rhoZMean/rhoMean;  resolved Z''2 = rhoZZMean/rhoMean - Ztilde^2;
+//       SGS Z''2 = rhoZvarMean/rhoMean;  total Zrms = sqrt(resolved + SGS).
+
+rhoZ
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho Z);
+    result          rhoZ;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoZZ
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho Z Z);
+    result          rhoZZ;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoT
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho T);
+    result          rhoT;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoTT
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho T T);
+    result          rhoTT;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoZvar
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho Zvar);
+    result          rhoZvar;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoU
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho U);
+    result          rhoU;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoCH4
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho CH4);
+    result          rhoCH4;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoO2
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho O2);
+    result          rhoO2;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoN2
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho N2);
+    result          rhoN2;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoH2O
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho H2O);
+    result          rhoH2O;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoCO2
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho CO2);
+    result          rhoCO2;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoCO
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho CO);
+    result          rhoCO;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoH2
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho H2);
+    result          rhoH2;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoOH
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho OH);
+    result          rhoOH;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+rhoNO
+{
+    type            multiply;
+    libs            (fieldFunctionObjects);
+    fields          (rho NO);
+    result          rhoNO;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    none;
+}
+
+favreAverage
+{
+    type            fieldAverage;
+    libs            (fieldFunctionObjects);
+    timeStart       0.25;
+    restartOnRestart false;
+    restartOnOutput  false;
+    executeControl  timeStep;
+    executeInterval 5;
+    writeControl    writeTime;
+    fields
+    (
+        rho     { mean on; prime2Mean off; base time; }
+        U       { mean on; prime2Mean on;  base time; }
+        Z       { mean on; prime2Mean on;  base time; }
+        T       { mean on; prime2Mean on;  base time; }
+        Zvar    { mean on; prime2Mean off; base time; }
+        rhoZ    { mean on; prime2Mean off; base time; }
+        rhoZZ   { mean on; prime2Mean off; base time; }
+        rhoT    { mean on; prime2Mean off; base time; }
+        rhoTT   { mean on; prime2Mean off; base time; }
+        rhoZvar { mean on; prime2Mean off; base time; }
+        rhoU    { mean on; prime2Mean off; base time; }
+        rhoCH4  { mean on; prime2Mean off; base time; }
+        rhoO2   { mean on; prime2Mean off; base time; }
+        rhoN2   { mean on; prime2Mean off; base time; }
+        rhoH2O  { mean on; prime2Mean off; base time; }
+        rhoCO2  { mean on; prime2Mean off; base time; }
+        rhoCO   { mean on; prime2Mean off; base time; }
+        rhoH2   { mean on; prime2Mean off; base time; }
+        rhoOH   { mean on; prime2Mean off; base time; }
+        rhoNO   { mean on; prime2Mean off; base time; }
+    );
+}

@@ -1,0 +1,55 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile { version 2.0; format ascii; class dictionary; location "system"; object controlDict; }
+
+application     flameletSpumaFoam;
+
+OptimisationSwitches
+{
+    experimentalDdtCorr 1;      // used together with the schemes in system/fvSchemes
+}
+
+deltaT          1e-7;           // first step; then adjustTimeStep (growth <= 20 % per step)
+adjustTimeStep  yes;
+maxCo           0.7;
+maxDeltaT       1e-6;           // cap that avoids large steps at start-up
+
+writeFormat     binary;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   10;
+runTimeModifiable true;
+
+// Reacting LES with buoyancy on. Averages (favreAverage, sampling) start at t = 0.25 s and run
+// to endTime; they continue across restarts without reset.
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         0.5;
+writeControl    adjustableRunTime;
+writeInterval   0.0025;
+purgeWrite      3;              // the fieldAverage state continues on restart
+
+functions
+{
+    extrema
+    {
+        type            fieldMinMax;
+        libs            (fieldFunctionObjects);
+        fields          (p p_rgh U Z Zvar rho T Chi OH);
+        mode            magnitude;
+        location        false;
+        log             true;
+        executeControl  timeStep;
+        executeInterval 100;
+        writeControl    timeStep;
+        writeInterval   100;
+    }
+    // favreAverage: 15 multiply objects + fieldAverage every 5 steps (the multiply objects run
+    // from t = 0, the averaging from its timeStart).
+    #include "favreAverage"
+    // Mean fields on the comparison lines at every write (they do not exist before timeStart).
+    sampling     { #include "sampling"  timeStart 0.25; }
+}

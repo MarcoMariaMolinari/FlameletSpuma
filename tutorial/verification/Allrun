@@ -1,0 +1,10 @@
+#!/bin/sh
+# Synthetic scalar-transport case; not a physical combustion validation.
+set -eu
+cd "$(dirname "$0")"
+blockMesh > log.blockMesh 2>&1
+flameletSpumaFoam -pool fixedSizeMemoryPool -poolSize 1 > log.solver 2>&1
+# Table read-back: the synthetic library has T = 300 K and mean chi in [0, 1e6] 1/s.
+grep -q 'T     : \[300, 300\] K' log.solver && grep -q 'chi   : \[0, 1000000\] 1/s' log.solver \
+    || { echo 'verification: table read-back check FAILED (see log.solver)' >&2; exit 1; }
+echo 'verification: table read-back check passed'

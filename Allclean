@@ -1,0 +1,7 @@
+#!/bin/sh
+# Remove build intermediates only; never clean tutorial or simulation data.
+set -eu
+cd "$(dirname "$0")"
+: "${WM_PROJECT_DIR:?Source SPUMA etc/bashrc first}"
+wclean application/solvers/flameletSpumaFoam
+wclean libso application/src/flameletModels

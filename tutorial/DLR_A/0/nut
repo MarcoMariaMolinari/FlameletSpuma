@@ -1,0 +1,26 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      nut;
+}
+
+// SGS viscosity (WALE). Walls are resolved (y+ of order 1), so nut = 0 at the walls.
+dimensions      [0 2 -1 0 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    fuelInlet       { type calculated; value uniform 0; }
+    coflowInlet     { type calculated; value uniform 0; }
+    pipeWall        { type fixedValue; value uniform 0; }
+    pipeOuter       { type fixedValue; value uniform 0; }
+    lateral         { type calculated; value uniform 0; }
+    outlet          { type calculated; value uniform 0; }
+}

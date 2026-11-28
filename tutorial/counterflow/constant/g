@@ -1,0 +1,16 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       uniformDimensionedVectorField;
+    location    "constant";
+    object      g;
+}
+
+// Read by the solver only with 'buoyancy on' in constant/flameletProperties.
+// Zero gravity: the benchmark runs the p_rgh code path of tutorial/DLR_A without buoyancy forces.
+dimensions      [0 1 -2 0 0 0 0];
+value           (0 0 0);

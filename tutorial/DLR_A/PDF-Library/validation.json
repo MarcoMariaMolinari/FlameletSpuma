@@ -1,0 +1,233 @@
+{
+  "cantera_version": "3.2.0",
+  "library": "PDF-Library",
+  "mechanism": "gri30.yaml",
+  "pass": true,
+  "pressure_Pa": 99000.0,
+  "rows": [
+    {
+      "chi": 0.1075886,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 0.2,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 0.35,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 7.566995918750763e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 0.5,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 6.402842700481415e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 0.75,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.94765117764473e-10,
+      "max_sum_Y_error": 1.6653345369377348e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 1.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.887379141862766e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 1.5,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.887379141862766e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 2.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 6.984919309616089e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 3.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 5.820766091346741e-10,
+      "max_sum_Y_error": 2.4424906541753444e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 4.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 5.820766091346741e-10,
+      "max_sum_Y_error": 1.887379141862766e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 5.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 5.820766091346741e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 6.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 6.402842700481415e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 8.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 10.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.3655745685100555e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 12.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 2.1094237467877974e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 15.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 18.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 6.402842700481415e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 20.0,
+      "max_density_relative_error": 4.440892098500626e-16,
+      "max_enthalpy_error_J_kg": 6.693881005048752e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 25.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 6.693881005048752e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 30.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 6.111804395914078e-10,
+      "max_sum_Y_error": 2.1094237467877974e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 35.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 40.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 50.0,
+      "max_density_relative_error": 7.771561172376096e-16,
+      "max_enthalpy_error_J_kg": 7.566995918750763e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 60.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 6.111804395914078e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 70.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 80.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 6.402842700481415e-10,
+      "max_sum_Y_error": 2.1094237467877974e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 100.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 5.820766091346741e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 120.0,
+      "max_density_relative_error": 5.551115123125783e-16,
+      "max_enthalpy_error_J_kg": 6.111804395914078e-10,
+      "max_sum_Y_error": 1.5543122344752192e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 140.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 5.820766091346741e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 160.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.7763568394002505e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 180.0,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    },
+    {
+      "chi": 254.2596,
+      "max_density_relative_error": 6.661338147750939e-16,
+      "max_enthalpy_error_J_kg": 4.656612873077393e-10,
+      "max_sum_Y_error": 1.9984014443252818e-15,
+      "pass_check": true
+    }
+  ]
+}

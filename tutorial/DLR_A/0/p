@@ -1,0 +1,60 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      p;
+}
+
+// With buoyancy on, p is derived (p = p_rgh + rho*gh) and all patches are calculated;
+// the boundary conditions are set on 0/p_rgh. The initial field is hydrostatic for air at
+// rest (table: rho_air = 1.1729156 kg/m3 at 292 K and 99 000 Pa, psi = rho_air/99000):
+// p = 99000*exp(psi*9.81*(1.2 - x)), so p_rgh = p - rho*gh is uniform in the coflow and the
+// run starts in equilibrium. Pressure difference inlet plane (x = -8.01 mm) to outlet: 13.90 Pa.
+// pressureControl (absolute pMin/pMax in system/fvSolution) acts on p.
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   #codeStream
+{
+    codeInclude
+    #{
+        #include "fvCFD.H"
+    #};
+    codeOptions
+    #{
+        -I$(LIB_SRC)/finiteVolume/lnInclude \
+        -I$(LIB_SRC)/meshTools/lnInclude
+    #};
+    codeLibs
+    #{
+        -lmeshTools \
+        -lfiniteVolume
+    #};
+    code
+    #{
+        const IOdictionary& d = static_cast<const IOdictionary&>(dict);
+        const fvMesh& mesh = refCast<const fvMesh>(d.db());
+        const vectorField& C = mesh.C();
+        const scalar psiAir = 1.1729155848707906/99000.0;
+        scalarField p(C.size());
+        forAll(C, i)
+        {
+            p[i] = 99000.0*Foam::exp(psiAir*9.81*(1.2 - C[i].x()));
+        }
+        p.writeEntry("", os);
+    #};
+};
+
+boundaryField
+{
+    fuelInlet       { type calculated; value uniform 99000; }
+    pipeWall        { type calculated; value uniform 99000; }
+    pipeOuter       { type calculated; value uniform 99000; }
+    coflowInlet     { type calculated; value uniform 99000; }
+    lateral         { type calculated; value uniform 99000; }
+    outlet          { type calculated; value uniform 99000; }
+}

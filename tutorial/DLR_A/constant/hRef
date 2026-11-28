@@ -1,0 +1,16 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : DLR-A CH4/H2/N2 jet flame (TNF), reacting LES                |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       uniformDimensionedScalarField;
+    location    "constant";
+    object      hRef;
+}
+
+// Reference height for gh = g.(C) - g.hRef: x of the outlet plane, so gh = 0 on the outlet
+// (p = p_rgh there). Read only with buoyancy on (READ_IF_PRESENT, default 0).
+dimensions      [0 1 0 0 0 0 0];
+value           1.2;

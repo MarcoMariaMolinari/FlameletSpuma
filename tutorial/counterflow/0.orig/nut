@@ -1,0 +1,23 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| FlameletSpuma : counterflow benchmark (scaling test case)                   |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      nut;
+}
+
+// Computed by the WALE model.
+dimensions      [0 2 -1 0 0 0 0];
+
+internalField   uniform 1e-6;
+
+boundaryField
+{
+    fuel        { type zeroGradient; }
+    oxidizer    { type zeroGradient; }
+    sides       { type zeroGradient; }
+}
