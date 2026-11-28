@@ -69,12 +69,8 @@ constant/flameletProperties:
 
 Fields: U, p (p_rgh with buoyancy on), T, Z and, for LES/RANS, Zvar.
 
-  tutorial/verification:  ./Allrun on a GPU node; log.solver ends with "End".
-  tutorial/DLR_A:         blockMesh                        (large-memory node)
-                          decomposePar
-                          mpirun -np 8 flameletSpumaFoam -parallel \
-                              -pool fixedSizeMemoryPool -poolSize 46
-  tutorial/counterflow:   ./Allrun [N] [NPROCS]   (uses the DLR_A table)
-                          prints the time per step; see tutorial/counterflow/README.md
+Each tutorial has a README.md with the case and the commands:
+tutorial/verification, tutorial/DLR_A (with a sketch of the domain),
+tutorial/counterflow.
 
 License: GPL-3.0-or-later (LICENSE).
