@@ -7,7 +7,8 @@ that makes the table. The solver never calls Cantera: the table on disk is the
 only link between the two.
 
 Authors: Marco Maria Molinari, Davide Schintu, Davide Cavalieri,
-Alessandro Franzese, Pasquale Eduardo Lapenna, Pietro Paolo Ciottoli
+Alessandro Franzese, Francesco Creta, Pasquale Eduardo Lapenna,
+Pietro Paolo Ciottoli
 DIMA - Dipartimento di Ingegneria Meccanica e Aerospaziale,
 Sapienza Università di Roma (see AUTHORS)
 
@@ -16,6 +17,7 @@ Sapienza Università di Roma (see AUTHORS)
   tutorial/verification   128 cells, synthetic table: checks the installation
   tutorial/DLR_A          DLR-A CH4/H2/N2 jet flame (TNF), reacting LES, 43.6 M cells
   tutorial/counterflow    synthetic reacting counterflow on an N^3 cube: GPU scaling benchmark
+  cineca_updates/         slides and videos of the CINECA progress updates
 
 
 1. Build
