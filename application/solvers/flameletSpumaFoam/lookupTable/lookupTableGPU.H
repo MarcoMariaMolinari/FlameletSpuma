@@ -54,7 +54,7 @@
         Svar.clamp_max(SvarMax);
     }
 
-    #include "monitorTableBounds.H"
+    #include "monitors/monitorTableBounds.H"
     double satCells[2] = {0, 0}, satBoundary[2] = {0, 0};
 
     // --- internal field ---
@@ -103,7 +103,7 @@
         );
     }
     if (monitorTableBounds) Foam::flameletTableGPU::saturationCounts(satBoundary, true);
-    #include "monitorTableSaturation.H"
+    #include "monitors/monitorTableSaturation.H"
 
     if (runTime.timeIndex() % diagInterval == 0)
     {

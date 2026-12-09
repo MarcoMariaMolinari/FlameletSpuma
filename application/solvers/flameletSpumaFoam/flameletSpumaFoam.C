@@ -104,7 +104,7 @@ int main(int argc, char *argv[])
     //       thermochemical state from it on the device (no CPU look-up) =====
     Foam::flameletTableGPU::initializeGPU(manifold);
 
-    #include "lookupTableGPU.H"   // initial GPU look-up: T,psi,mu,rho,Y,D
+    #include "lookupTable/lookupTableGPU.H"   // initial GPU look-up: T,psi,mu,rho,Y,D
 
     // Initial scalar dissipation rate, from the same closure as the in-loop
     // ZEqn.H (computeChi.H). For a fresh start Zvar = 0 -> chi is
@@ -174,7 +174,7 @@ int main(int argc, char *argv[])
             #include "ZEqn.H"    // Z, Zvar and the chi closure
 
             // GPU table look-up: T, psi, mu, D, Y (+ rho = psi*p), fused.
-            #include "lookupTableGPU.H"
+            #include "lookupTable/lookupTableGPU.H"
 
             // --- Pressure corrector loop
             while (pimple.correct())
