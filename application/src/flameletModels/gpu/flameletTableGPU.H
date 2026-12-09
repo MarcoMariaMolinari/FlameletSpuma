@@ -25,17 +25,17 @@ Namespace
     Foam::flameletTableGPU
 
 Description
-    Layer: library (2 of 3). Called by the solver
-    (lookupTable/updateFromTable.H); implemented by flameletTableGPU_bridge.C,
-    which forwards to the CUDA code in flameletTableGPU.cu.
+    Layer: library (2 of 2). Called by the solver
+    (lookupTable/updateFromTable.H); implemented in flameletTableGPU.C with
+    one SPUMA foamExecutor::parallelFor per block.
 
-    GPU device-side API for the flamelet table lookup.
+    GPU API for the flamelet table lookup.
 
-    The host-resident table (\c Foam::flameletTable) is uploaded once to the
-    device as a single read-only flat tensor plus the Z and normalised-variance
-    (S) axes; S has a single node for a 2-D table. The chi coordinate is the
-    per-node mean local chi stored in the tensor, so no chi axis is uploaded.
-    Thereafter a SINGLE fused kernel (\c lookupBlock),
+    The host-resident table (\c Foam::flameletTable) is copied once into SPUMA
+    pool memory as a single read-only flat tensor plus the Z and
+    normalised-variance (S) axes; S has a single node for a 2-D table. The chi
+    coordinate is the per-node mean local chi stored in the tensor, so no chi
+    axis is stored. Thereafter a SINGLE fused parallelFor (\c lookupBlock),
     for a contiguous block of entries (the internal field, or the faces of one
     boundary patch), in parallel:
 
@@ -45,15 +45,14 @@ Description
       - writes \f$D\f$ into its transport field; and
       - scatters the species into the per-species field pointers.
 
-    Both internal cells and every boundary patch are processed by this kernel,
+    Both internal cells and every boundary patch are processed this way,
     so there is NO CPU look-up in the time loop. No \c thermo.correct() and no
     host<->device copy of the fields take place: SPUMA allocates every OpenFOAM
     field in CUDA managed memory, so the raw \c data() pointers (internal and
     per-patch) are valid on the device.
 
 SourceFiles
-    flameletTableGPU.cu          (CUDA kernel + extern "C" wrappers)
-    flameletTableGPU_bridge.C    (Foam-facing bridge)
+    flameletTableGPU.C
 
 \*---------------------------------------------------------------------------*/
 
@@ -73,10 +72,10 @@ namespace flameletTableGPU
 
 // ---- lifecycle ------------------------------------------------------------
 
-//- Upload the host flat table + axes to the device (called once at start-up).
+//- Copy the host flat table + axes to pool memory (called once at start-up).
 void initializeGPU(const flameletTable& table);
 
-//- Free all device allocations.
+//- Free the table copy.
 void finalizeGPU();
 
 // ---- per-block fused look-up ----------------------------------------------

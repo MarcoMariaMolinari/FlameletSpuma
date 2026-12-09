@@ -1,4 +1,4 @@
-// Layer: solver (1 of 3). Prepares the OpenFOAM fields and calls
+// Layer: solver (1 of 2). Prepares the OpenFOAM fields and calls
 // flameletTableGPU::lookupBlock (src/flameletModels/gpu/flameletTableGPU.H).
 // Included by flameletSpumaFoam.C (initial state and every outer iteration).
 //

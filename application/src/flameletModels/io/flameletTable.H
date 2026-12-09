@@ -26,7 +26,7 @@ Class
 
 Description
     Layer: library. Constructed by the solver (createFieldRefs.H); passed to
-    flameletTableGPU::initializeGPU, which uploads it to the GPU.
+    flameletTableGPU::initializeGPU, which copies it into SPUMA pool memory.
 
     Host-side reader and storage for SLFM tables.
 
@@ -35,9 +35,10 @@ Description
     the library directory), optionally retaining the normalised-variance axis
     for presumed-PDF lookup.
 
-    Exposes flat arrays and metadata for GPU upload. Resampling performed
+    Exposes flat arrays and metadata for gpu/flameletTableGPU.C. Resampling performed
     while reading a file is initialization work, not runtime field lookup.
-    Cell and boundary-face property lookup is performed by the CUDA kernels.
+    Cell and boundary-face property lookup is performed by the parallelFor
+    in gpu/flameletTableGPU.C.
     This class has no CPU runtime lookup API.
 
 SourceFiles
@@ -198,7 +199,7 @@ public:
 
     // Member Functions
 
-        // Access (for the GPU bridge)
+        // Access (for gpu/flameletTableGPU.C)
 
             inline const double* data() const noexcept { return data_.data(); }
             inline label nProps() const noexcept { return nProps_; }

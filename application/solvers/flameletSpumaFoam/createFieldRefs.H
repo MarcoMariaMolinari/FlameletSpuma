@@ -210,7 +210,7 @@ volScalarField D
 
 // The initial thermochemical state (T, psi, mu, D, Y, rho) and the scalar
 // dissipation rate Chi are set on the GPU in the solver, right after the table
-// is uploaded (see flameletSpumaFoam.C) — there is no CPU look-up.
+// is copied into SPUMA pool memory (see flameletSpumaFoam.C) — there is no CPU look-up.
 
 // =====================================================================
 //  5) Optional gravity: standard p_rgh formulation of buoyantPimpleFoam

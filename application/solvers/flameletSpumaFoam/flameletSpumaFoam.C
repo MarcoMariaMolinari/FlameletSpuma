@@ -39,7 +39,7 @@ Description
     tabulated). All thermochemistry (T, psi, mu, D, species) is obtained from
     a pre-integrated flamelet manifold phi = phi(Z, S, chi), S = Zvar/(Z(1-Z))
     (phi(Z, chi) for the molecular closure), by a
-    device-resident trilinear interpolation
+    trilinear interpolation on the device
     (Foam::flameletTableGPU); there is no online chemistry and no
     thermo.correct() of an equation of state.
 
@@ -50,8 +50,8 @@ Description
     GPU strategy:
       * every field lives in CUDA managed memory, so field .data() pointers are
         passed straight to the look-up kernel — no host/device copies;
-      * the manifold is uploaded once and stays device-resident, read-only;
-      * a single fused kernel does the look-up, rho = psi*p and the species
+      * the manifold is copied once into SPUMA pool memory, read-only;
+      * a single fused parallelFor does the look-up, rho = psi*p and the species
         scatter per PIMPLE iteration;
       * the pressure Poisson and scalar systems are solved by the SPUMA GPU
         linear solvers selected in fvSolution (e.g. PCG+aDIC).
@@ -101,7 +101,7 @@ int main(int argc, char *argv[])
 
     turbulence->validate();
 
-    // ===== GPU: upload the device-resident table, then set the initial
+    // ===== GPU: copy the table into SPUMA pool memory, then set the initial
     //       thermochemical state from it on the device (no CPU look-up) =====
     Foam::flameletTableGPU::initializeGPU(manifold);
 

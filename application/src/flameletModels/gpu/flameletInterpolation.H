@@ -1,11 +1,10 @@
 /*---------------------------------------------------------------------------*\
   flameletInterpolation.H  (FlameletSpuma)
 
-  Layer: library (3 of 3). Device functions used only by the kernel in
-  flameletTableGPU.cu.
+  Layer: library (2 of 2). Host/device functions (FOAM_DEVICE_I) called
+  inside the parallelFor lambda of flameletTableGPU.C.
 
-  Device-side search and interpolation of the SLFM table, used by the CUDA
-  lookup kernel in flameletTableGPU.cu.
+  Search and interpolation of the SLFM table.
 
   Table layout: node (k, iS, iZ) with flat index (k*nS + iS)*nZ + iZ, k the
   flamelet of the family (ordered by its chi_st label), nProps doubles per
@@ -27,8 +26,7 @@
 #ifndef flameletInterpolation_H
 #define flameletInterpolation_H
 
-#define FLAMELET_HD __device__ __forceinline__
-#define FLAMELET_LOAD(p) __ldg(p)
+#include "deviceM.H"
 
 namespace flamelet
 {
@@ -42,7 +40,7 @@ constexpr int P_CHI = 4;
 constexpr int P_Y0  = 5;
 
 //- Bracket val on an ascending axis (Z or S): lower jL, upper jH, weights.
-FLAMELET_HD void bracketAxis
+FOAM_DEVICE_I void bracketAxis
 (
     const double* __restrict__ axis, int n, double val,
     int& jL, int& jH, double& wL, double& wH
@@ -67,31 +65,31 @@ FLAMELET_HD void bracketAxis
 //- Bracket chi among the K flamelets of one (S, Z) node. c points at the
 //  P_CHI entry of flamelet 0 of that node; consecutive flamelets are 'stride'
 //  doubles apart. Returns -1 (below), +1 (above) or 0 (inside).
-FLAMELET_HD int bracketChi
+FOAM_DEVICE_I int bracketChi
 (
     const double* __restrict__ c, long stride, int K, double chi,
     int& lo, int& hi, double& w
 )
 {
-    const double c0 = FLAMELET_LOAD(c);
+    const double c0 = *c;
     if (chi <= c0) { lo = hi = 0; w = 0.0; return -1; }
-    const double cK = FLAMELET_LOAD(c + (K - 1)*stride);
+    const double cK = *(c + (K - 1)*stride);
     if (chi >= cK) { lo = hi = K - 1; w = 0.0; return 1; }
     int a = 0, b = K - 1;                       // c_a <= chi < c_b
     while (b - a > 1)
     {
         const int m = (a + b) >> 1;
-        if (FLAMELET_LOAD(c + m*stride) <= chi) a = m; else b = m;
+        if (*(c + m*stride) <= chi) a = m; else b = m;
     }
-    const double ca = FLAMELET_LOAD(c + a*stride);
+    const double ca = *(c + a*stride);
     lo = a; hi = b;
-    w = (chi - ca)/(FLAMELET_LOAD(c + b*stride) - ca);
+    w = (chi - ca)/(*(c + b*stride) - ca);
     return 0;
 }
 
 //- Eight interpolation nodes (flat node index) and weights for (Z, S, chi).
 //  below/above: true if a (Z, S) corner with non-zero weight saturated.
-FLAMELET_HD void stencil
+FOAM_DEVICE_I void stencil
 (
     const double* __restrict__ table,
     const double* __restrict__ zAxis, int nZ,
