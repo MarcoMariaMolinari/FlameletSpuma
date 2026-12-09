@@ -1,6 +1,6 @@
 io/flameletTable.C
 gpu/flameletTableGPU.cu
-gpu/tableBoundsGPU.cu
+gpu/chiBoundsGPU.cu
 gpu/flameletTableGPU_bridge.C
 boundaryConditions/gpuMapped/gpuMappedFvPatchVectorField.C
 

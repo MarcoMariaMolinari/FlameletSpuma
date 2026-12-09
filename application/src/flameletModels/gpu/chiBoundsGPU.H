@@ -1,5 +1,5 @@
-#ifndef tableBoundsGPU_H
-#define tableBoundsGPU_H
+#ifndef chiBoundsGPU_H
+#define chiBoundsGPU_H
 #include <cfloat>
 // Read-only reduction on the raw chi values consumed by a table lookup.
 // stats: finite below, finite above, nonfinite, finite minimum, finite maximum.

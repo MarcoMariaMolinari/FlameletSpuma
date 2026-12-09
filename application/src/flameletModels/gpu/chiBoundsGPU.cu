@@ -1,4 +1,4 @@
-#include "tableBoundsGPU.H"
+#include "chiBoundsGPU.H"
 #include <cuda_runtime.h>
 #include <cfloat>
 #include <cstdio>

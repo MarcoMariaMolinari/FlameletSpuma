@@ -31,7 +31,7 @@
     // Subgrid variance transport (ZvarEqn.H) and scalar dissipation Chi
     // (computeChi.H): resolved molecular part D|grad Z|^2 plus the SGS part,
     // with no lower clip. The normalised segregation S = Zvar/(Z(1-Z)) is
-    // formed at its point of use (lookupTableGPU.H) with the pure-stream guard.
+    // formed at its point of use (updateFromTable.H) with the pure-stream guard.
     if (usePDF)
     {
         #include "ZvarEqn.H"

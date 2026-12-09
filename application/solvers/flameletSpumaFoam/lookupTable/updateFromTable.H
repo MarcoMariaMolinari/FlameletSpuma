@@ -54,7 +54,7 @@
         Svar.clamp_max(SvarMax);
     }
 
-    #include "monitors/monitorTableBounds.H"
+    #include "monitors/monitorChiInput.H"
     double satCells[2] = {0, 0}, satBoundary[2] = {0, 0};
 
     // --- internal field ---

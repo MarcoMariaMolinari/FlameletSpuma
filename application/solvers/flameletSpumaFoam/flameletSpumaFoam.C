@@ -71,7 +71,7 @@ Description
 // Host-side table reader and GPU lookup interface.
 #include "flameletTable.H"
 #include "flameletTableGPU.H"
-#include "tableBoundsGPU.H"
+#include "chiBoundsGPU.H"
 #include "gpuMappedFvPatchVectorField.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -104,13 +104,13 @@ int main(int argc, char *argv[])
     //       thermochemical state from it on the device (no CPU look-up) =====
     Foam::flameletTableGPU::initializeGPU(manifold);
 
-    #include "lookupTable/lookupTableGPU.H"   // initial GPU look-up: T,psi,mu,rho,Y,D
+    #include "lookupTable/updateFromTable.H"   // initial GPU look-up: T,psi,mu,rho,Y,D
 
     // Initial scalar dissipation rate, from the same closure as the in-loop
     // ZEqn.H (computeChi.H). For a fresh start Zvar = 0 -> chi is
     // the resolved part only; on restart it follows the read Zvar. The
     // normalised segregation S is NOT set here: it is formed on-the-fly in
-    // lookupTableGPU.H (which already ran the initial look-up above and runs
+    // updateFromTable.H (which already ran the initial look-up above and runs
     // every PIMPLE iteration), so there is one guard-consistent definition and
     // no stale/duplicated Svar.
     {
@@ -174,7 +174,7 @@ int main(int argc, char *argv[])
             #include "ZEqn.H"    // Z, Zvar and the chi closure
 
             // GPU table look-up: T, psi, mu, D, Y (+ rho = psi*p), fused.
-            #include "lookupTable/lookupTableGPU.H"
+            #include "lookupTable/updateFromTable.H"
 
             // --- Pressure corrector loop
             while (pimple.correct())

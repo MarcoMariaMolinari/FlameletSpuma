@@ -142,7 +142,7 @@ flameletTable manifold(libraryDir, flameletSpecies, pRefTable, usePDF);
 const Switch monitorTableBounds =
     flameletProperties.getOrDefault<Switch>("monitorTableBounds", false);
 
-// The min/max lines printed by ZEqn.H and lookupTableGPU.H cost one global
+// The min/max lines printed by ZEqn.H and updateFromTable.H cost one global
 // reduction per field and per patch. Print them every diagInterval time steps
 // (default 1: every outer iteration, as before).
 const label diagInterval =

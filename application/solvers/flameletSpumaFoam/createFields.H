@@ -62,7 +62,7 @@ volScalarField Zvar
 //  Third controlling variable of the 3-D presumed-beta-PDF table (LES/RANS);
 //  ignored by the 2-D table of the laminar (molecular) closure. DERIVED, not a
 //  state variable: recomputed on-the-fly from (Z, Zvar) at the point of use
-//  (lookupTableGPU.H) with the pure-stream guard. NO_READ so a restart never
+//  (updateFromTable.H) with the pure-stream guard. NO_READ so a restart never
 //  reloads a stale value; AUTO_WRITE only so it can be inspected in
 //  post-processing.
 volScalarField Svar

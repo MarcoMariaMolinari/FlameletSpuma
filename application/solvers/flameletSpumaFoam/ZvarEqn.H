@@ -4,7 +4,7 @@
 // The scalar dissipation Chi fed to the table is computed separately
 // (computeChi.H) and does not enter this equation.
 //
-// Realizability: 0 <= Zvar <= Z(1-Z). The Svar pure-stream guard in lookupTableGPU.H
+// Realizability: 0 <= Zvar <= Z(1-Z). The Svar pure-stream guard in updateFromTable.H
 // removes the S-pegging that clamp could cause at Z->1.
 {
     const volScalarField mut(turbulence->mut());
