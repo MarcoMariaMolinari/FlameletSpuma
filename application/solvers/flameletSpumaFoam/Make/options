@@ -2,7 +2,6 @@
 EXE_INC = \
     $(PFLAGS) $(PINC) \
     -I. \
-    -Iinitialization \
     -I../../src/flameletModels/lnInclude \
     -I$(LIB_SRC)/finiteVolume/lnInclude \
     -I$(LIB_SRC)/meshTools/lnInclude \

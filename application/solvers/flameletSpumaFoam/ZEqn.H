@@ -34,9 +34,9 @@
     // formed at its point of use (lookupTableGPU.H) with the pure-stream guard.
     if (usePDF)
     {
-        #include "equations/ZvarEqn.H"
+        #include "ZvarEqn.H"
     }
-    #include "combustion/computeChi.H"
+    #include "computeChi.H"
 
     if (runTime.timeIndex() % diagInterval == 0)
     {

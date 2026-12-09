@@ -94,9 +94,8 @@ int main(int argc, char *argv[])
     #include "createMesh.H"
     #include "createControl.H"
     #include "createTimeControls.H"
-    #include "initialization/createFields.H"
-    #include "initialization/createFieldRefs.H"
-    #include "initialization/createBuoyancyFields.H"
+    #include "createFields.H"
+    #include "createFieldRefs.H"
     #include "initContinuityErrs.H"
 
     turbulence->validate();
@@ -105,10 +104,10 @@ int main(int argc, char *argv[])
     //       thermochemical state from it on the device (no CPU look-up) =====
     Foam::flameletTableGPU::initializeGPU(manifold);
 
-    #include "combustion/lookupTableGPU.H"   // initial GPU look-up: T,psi,mu,rho,Y,D
+    #include "lookupTableGPU.H"   // initial GPU look-up: T,psi,mu,rho,Y,D
 
     // Initial scalar dissipation rate, from the same closure as the in-loop
-    // ZEqn.H (combustion/computeChi.H). For a fresh start Zvar = 0 -> chi is
+    // ZEqn.H (computeChi.H). For a fresh start Zvar = 0 -> chi is
     // the resolved part only; on restart it follows the read Zvar. The
     // normalised segregation S is NOT set here: it is formed on-the-fly in
     // lookupTableGPU.H (which already ran the initial look-up above and runs
@@ -116,7 +115,7 @@ int main(int argc, char *argv[])
     // no stale/duplicated Svar.
     {
         const volScalarField magSqrGradZ(magSqr(fvc::grad(Z)));
-        #include "combustion/computeChi.H"
+        #include "computeChi.H"
     }
     Chi.clamp_min(0.0);
 
@@ -156,7 +155,7 @@ int main(int argc, char *argv[])
 
         if (LTS)
         {
-            #include "equations/setRDeltaT.H"
+            #include "setRDeltaT.H"
         }
         else
         {
@@ -171,26 +170,26 @@ int main(int argc, char *argv[])
 
         while (pimple.loop())
         {
-            #include "equations/UEqn.H"
-            #include "equations/ZEqn.H"    // Z, Zvar and the chi closure
+            #include "UEqn.H"
+            #include "ZEqn.H"    // Z, Zvar and the chi closure
 
             // GPU table look-up: T, psi, mu, D, Y (+ rho = psi*p), fused.
-            #include "combustion/lookupTableGPU.H"
+            #include "lookupTableGPU.H"
 
             // --- Pressure corrector loop
             while (pimple.correct())
             {
                 if (pimple.consistent())
                 {
-                    #include "equations/pcEqn.H"
+                    #include "pcEqn.H"
                 }
                 else if (buoyancy)
                 {
-                    #include "equations/p_rghEqn.H"
+                    #include "p_rghEqn.H"
                 }
                 else
                 {
-                    #include "equations/pEqn.H"
+                    #include "pEqn.H"
                 }
             }
 
