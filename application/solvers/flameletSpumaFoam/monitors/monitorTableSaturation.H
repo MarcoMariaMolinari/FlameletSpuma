@@ -1,3 +1,6 @@
+// Layer: solver. Reads the counters of flameletTableGPU::saturationCounts
+// (src/flameletModels/gpu). Included by lookupTable/updateFromTable.H.
+//
 // Saturated lookups counted by the kernel (flameletInterpolation.H): an entry
 // is "below"/"above" when its chi lies outside the mean-chi range of the
 // flamelets at a (Z, S) corner with non-zero weight (the lookup then takes the

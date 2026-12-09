@@ -9,6 +9,9 @@ License
     This file is part of FlameletSpuma (GPL v3); see the LICENSE file.
 
 Description
+    Layer: library (3 of 3). CUDA code, compiled by nvcc; no OpenFOAM
+    headers. Called only through flameletTableGPU_bridge.C.
+
     CUDA kernel and extern "C" host wrappers for the flamelet table lookup
     (single fused kernel, GPU-only; there is no CPU lookup path).
 

@@ -9,6 +9,10 @@ License
     This file is part of FlameletSpuma (GPL v3); see the LICENSE file.
 
 Description
+    Layer: library (2 of 3). Implements flameletTableGPU.H on the OpenFOAM
+    side; the .cu is compiled by nvcc, which cannot include OpenFOAM headers,
+    so the two sides talk through extern "C" functions.
+
     Foam-facing bridge between the solver and the CUDA wrappers in
     flameletTableGPU.cu. Marshals the host flat table / axes and the managed
     field pointers across the extern "C" boundary. The flat tensor is already

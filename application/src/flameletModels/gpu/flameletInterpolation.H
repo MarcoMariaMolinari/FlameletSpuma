@@ -1,6 +1,9 @@
 /*---------------------------------------------------------------------------*\
   flameletInterpolation.H  (FlameletSpuma)
 
+  Layer: library (3 of 3). Device functions used only by the kernel in
+  flameletTableGPU.cu.
+
   Device-side search and interpolation of the SLFM table, used by the CUDA
   lookup kernel in flameletTableGPU.cu.
 

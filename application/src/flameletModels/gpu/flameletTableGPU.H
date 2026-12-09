@@ -25,6 +25,10 @@ Namespace
     Foam::flameletTableGPU
 
 Description
+    Layer: library (2 of 3). Called by the solver
+    (lookupTable/updateFromTable.H); implemented by flameletTableGPU_bridge.C,
+    which forwards to the CUDA code in flameletTableGPU.cu.
+
     GPU device-side API for the flamelet table lookup.
 
     The host-resident table (\c Foam::flameletTable) is uploaded once to the

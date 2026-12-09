@@ -1,3 +1,7 @@
+// Layer: solver (1 of 3). Prepares the OpenFOAM fields and calls
+// flameletTableGPU::lookupBlock (src/flameletModels/gpu/flameletTableGPU.H).
+// Included by flameletSpumaFoam.C (initial state and every outer iteration).
+//
 // Flamelet table look-up, phi = phi(Z, S, chi) (2-D phi(Z, chi) for the
 // molecular closure) — GPU only.
 //

@@ -25,6 +25,9 @@ Class
     Foam::flameletTable
 
 Description
+    Layer: library. Constructed by the solver (createFieldRefs.H); passed to
+    flameletTableGPU::initializeGPU, which uploads it to the GPU.
+
     Host-side reader and storage for SLFM tables.
 
     Reads an adiabatic flamelet library (format version 0.4, written by

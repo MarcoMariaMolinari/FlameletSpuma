@@ -71,7 +71,8 @@ Description
 // Host-side table reader and GPU lookup interface.
 #include "flameletTable.H"
 #include "flameletTableGPU.H"
-#include "chiBoundsGPU.H"
+#include "executors.H"        // foamExecutor reductions (monitors/monitorChiInput.H)
+#include <cfloat>             // DBL_MAX
 #include "gpuMappedFvPatchVectorField.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -203,7 +204,6 @@ int main(int argc, char *argv[])
         runTime.printExecutionTime(Info);
     }
 
-    flameletGPU_finalizeBounds();
     Foam::flameletTableGPU::finalizeGPU();
 
     Info<< "End\n" << endl;
