@@ -1,5 +1,5 @@
-// Monitor of the chi values that enter the table look-up (after boundary
-// seeding, before the look-up): number of non-finite values (NaN, +-Inf; stops
+// Monitor of the chi values that enter the table look-up (internal and
+// boundary values, before the look-up): number of non-finite values (NaN, +-Inf; stops
 // the run) and min/max of the finite values. Log line "tableBounds".
 // Included by lookupTable/updateFromTable.H; active with monitorTableBounds on.
 // The look-ups that fall outside the table are reported after the look-up by

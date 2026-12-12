@@ -13,35 +13,11 @@
 // field copy. Used both for the initial state and every PIMPLE iteration.
 
 {
-    // Seed every non-fixed, non-coupled boundary of the look-up INPUT fields
-    // (Z, Zvar, Chi; p at start-up) with the adjacent cell value. For
-    // zeroGradient patches this repeats what SPUMA already does when the
-    // patch is constructed (zeroGradientFvPatchField.C, extrapolateInternal).
-    // On Chi (calculated patches, createFields.H) it replaces the face values
-    // of the chi closure (computeChi.H) with the adjacent cell value.
-    // fixedValue inlets (Z) and fixed-value pressure outlets keep their own
-    // boundary values.
-    {
-        const auto seedBnd = [](volScalarField& f)
-        {
-            forAll(f.boundaryFieldRef(), pi)
-            {
-                fvPatchScalarField& pf = f.boundaryFieldRef()[pi];
-                if (pf.size() && !pf.coupled() && !pf.fixesValue())
-                {
-                    pf == pf.patchInternalField();
-                }
-            }
-        };
-        seedBnd(Z); seedBnd(Zvar); seedBnd(Chi);
-        // p is seeded only at start-up (uninitialised SPUMA faces). In the
-        // per-iteration calls its boundaries belong to the pressure equation
-        // and are not modified here (e.g. fixedFluxPressure).
-        if (runTime.timeIndex() == runTime.startTimeIndex())
-        {
-            seedBnd(p);
-        }
-    }
+    // The look-up inputs (Z, Zvar, Chi, p) are used on every boundary face as
+    // their patch fields hold them: SPUMA evaluates zeroGradient patches when
+    // they are constructed (zeroGradientFvPatchField.C, extrapolateInternal)
+    // and after every solve, Chi gets its face values from the chi closure
+    // (computeChi.H), p from the pressure equation.
 
     // Normalised segregation S = Zvar/(Z(1-Z)) formed ON-THE-FLY here, at its
     // single point of consumption (this file is included both at initialisation
@@ -50,8 +26,8 @@
     // is made before dividing): within Zeps_ of a pure
     // stream the PDF is a Dirac -> S = 0; divide ONLY in the strict interior, so
     // the ratio of two vanishing numbers can never peg S to SvarMax at Z->0/1.
-    // Boundary faces are filled by the field algebra from the (already seeded) Z
-    // and Zvar, so the fuel inlet (Z=1) correctly gets S = 0 with no seedBnd.
+    // Boundary faces are filled by the field algebra from the boundary values
+    // of Z and Zvar, so the fuel inlet (Z=1) correctly gets S = 0.
     if (usePDF)
     {
         Svar =

@@ -5,6 +5,8 @@ FoamFile { version 2.0; format ascii; class dictionary; location "system"; objec
 
 application     flameletSpumaFoam;
 
+libs            (flameletModels);   // gpuMapped (0/U) for decomposePar, reconstructPar, ...
+
 OptimisationSwitches
 {
     experimentalDdtCorr 1;      // used together with the schemes in system/fvSchemes

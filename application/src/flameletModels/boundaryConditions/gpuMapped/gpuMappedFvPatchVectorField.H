@@ -1,7 +1,7 @@
 // SPUMA-local acceleration of static, same-rank nearest-cell velocity mapping.
 // Other mappings retain the original mapped boundary implementation.
-// Layer: library. Put in place of the mapped velocity patches by the solver
-// (createFields.H).
+// Layer: library. Selected in 0/U with 'type gpuMapped;' and the same
+// entries as 'mapped'.
 #ifndef gpuMappedFvPatchVectorField_H
 #define gpuMappedFvPatchVectorField_H
 #include "mappedFixedValueFvPatchField.H"

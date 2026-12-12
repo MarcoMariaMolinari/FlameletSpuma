@@ -78,20 +78,11 @@ volVectorField U
     mesh
 );
 
-// Preserve the standard mapped file format while using a local GPU gather
-// when the map permits it. The BC retains the original implementation as a
-// fallback.
-{
-    auto& patches=U.boundaryFieldRef();
-    forAll(patches,patchi)
-    {
-        if (patches[patchi].type()=="mapped")
-        {
-            const auto& original=refCast<const mappedFixedValueFvPatchField<vector>>(patches[patchi]);
-            patches.set(patchi,new gpuMappedFvPatchVectorField(original,U.internalField()));
-        }
-    }
-}
+// Recycled velocity inlets: select 'type gpuMapped;' in 0/U (same entries as
+// 'mapped'; library flameletModels, boundaryConditions/gpuMapped). It does
+// the gather on the GPU when the map is local to the rank and otherwise
+// falls back to the mapped implementation. A plain 'mapped' patch runs the
+// standard OpenFOAM condition.
 
 volScalarField& p = thermo.p();
 

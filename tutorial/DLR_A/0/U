@@ -11,7 +11,8 @@ FoamFile
 }
 
 // Boundary conditions:
-//  fuelInlet  : internal 'mapped' recycling (mappedPatch in constant/polyMesh/boundary,
+//  fuelInlet  : internal recycling, type gpuMapped ('mapped' with the gather on the GPU;
+//               mappedPatch in constant/polyMesh/boundary,
 //               sampleMode nearestCell, offset (Lrec 0 0) = (0.100531 0 0) m to the plane
 //               x = -24 mm, 3 d upstream of the nozzle exit). setAverage rescales the area
 //               average to U_b = 42.15 m/s every time step.
@@ -85,7 +86,7 @@ boundaryField
 {
     fuelInlet
     {
-        type            mapped;
+        type            gpuMapped;  // 'mapped' with the gather on the GPU
         interpolationScheme cell;
         setAverage      true;
         average         (42.15 0 0);

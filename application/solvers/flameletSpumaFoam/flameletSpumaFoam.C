@@ -73,7 +73,6 @@ Description
 #include "flameletTableGPU.H"
 #include "executors.H"        // foamExecutor reductions (monitors/monitorChiInput.H)
 #include <cfloat>             // DBL_MAX
-#include "gpuMappedFvPatchVectorField.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

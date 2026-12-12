@@ -93,7 +93,7 @@ void gpuMappedFvPatchVectorField::updateCoeffs()
 // reinstates the equivalent GPU implementation after reading a mapped patch.
 void gpuMappedFvPatchVectorField::write(Ostream& os) const
 {
-    os.writeEntry("type",word("mapped"));
+    os.writeEntry("type", type());   // gpuMapped: a restart keeps the GPU gather
     if (!patchType().empty()) os.writeEntry("patchType",patchType());
     if (useImplicit()) os.writeEntry("useImplicit","true");
     mappedPatchFieldBase<vector>::write(os);
