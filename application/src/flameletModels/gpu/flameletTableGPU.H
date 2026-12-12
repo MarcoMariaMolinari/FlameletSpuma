@@ -59,7 +59,7 @@ SourceFiles
 #ifndef flameletTableGPU_H
 #define flameletTableGPU_H
 
-#include "fvCFD.H"
+#include "UList.H"
 #include "flameletTable.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -89,16 +89,16 @@ void finalizeGPU();
 //  A null Svar pointer selects the Dirac slice.
 void lookupBlock
 (
-    const double* Z,
-    const double* Chi,
-    const double* Svar,
-    const double* p,
-    double* T,
-    double* psi,
-    double* mu,
-    double* rho,
-    double* D,
-    const UList<double*>& Yptrs,
+    const scalar* Z,
+    const scalar* Chi,
+    const scalar* Svar,
+    const scalar* p,
+    scalar* T,
+    scalar* psi,
+    scalar* mu,
+    scalar* rho,
+    scalar* D,
+    const UList<scalar*>& Yptrs,
     const label n,
     const bool countSaturation = false
 );
@@ -106,7 +106,12 @@ void lookupBlock
 //- Saturated lookups since the last reset: [0] entries with chi below and
 //  [1] above the mean-chi range of a (Z, S) corner with non-zero weight.
 //  Only lookups made with countSaturation are counted.
-void saturationCounts(double counts[2], const bool reset);
+void saturationCounts(label counts[2], const bool reset);
+
+//- Forget the cached species pointers of every block. Call it when the mesh
+//  changes (the field storage, hence the pointers, may be reallocated), as
+//  fvMesh clears its own device caches on a mesh change.
+void clearBlockCache();
 
 } // End namespace flameletTableGPU
 

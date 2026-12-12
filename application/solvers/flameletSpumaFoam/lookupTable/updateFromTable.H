@@ -13,11 +13,14 @@
 // field copy. Used both for the initial state and every PIMPLE iteration.
 
 {
-    // SPUMA does not evaluate zeroGradient/symmetry patch values at construction
-    // (they hold uninitialised face data). Seed every non-fixed, non-coupled
-    // boundary of the look-up INPUT fields (Z, Chi, p) from the interior so the
-    // table look-up gets finite, physical face values. fixedValue inlets (Z) and
-    // totalPressure outlets (p) keep their own boundary values.
+    // Seed every non-fixed, non-coupled boundary of the look-up INPUT fields
+    // (Z, Zvar, Chi; p at start-up) with the adjacent cell value. For
+    // zeroGradient patches this repeats what SPUMA already does when the
+    // patch is constructed (zeroGradientFvPatchField.C, extrapolateInternal).
+    // On Chi (calculated patches, createFields.H) it replaces the face values
+    // of the chi closure (computeChi.H) with the adjacent cell value.
+    // fixedValue inlets (Z) and fixed-value pressure outlets keep their own
+    // boundary values.
     {
         const auto seedBnd = [](volScalarField& f)
         {
@@ -59,12 +62,16 @@
     }
 
     #include "monitors/monitorChiInput.H"
-    double satCells[2] = {0, 0}, satBoundary[2] = {0, 0};
+    label satCells[2] = {0, 0}, satBoundary[2] = {0, 0};
+
+    // Field storage, hence the cached species pointers, may move when the
+    // mesh changes.
+    if (mesh.changing()) Foam::flameletTableGPU::clearBlockCache();
 
     // --- internal field ---
     {
         const label n = Z.primitiveField().size();
-        List<double*> Yptrs(Y.size());
+        List<scalar*> Yptrs(Y.size());
         forAll(Y, s) Yptrs[s] = Y[s].primitiveFieldRef().data();
 
         Foam::flameletTableGPU::lookupBlock
@@ -89,7 +96,7 @@
         const label nf = Z.boundaryField()[patchI].size();
         if (nf == 0) continue;
 
-        List<double*> Yptrs(Y.size());
+        List<scalar*> Yptrs(Y.size());
         forAll(Y, s) Yptrs[s] = Y[s].boundaryFieldRef()[patchI].data();
 
         Foam::flameletTableGPU::lookupBlock

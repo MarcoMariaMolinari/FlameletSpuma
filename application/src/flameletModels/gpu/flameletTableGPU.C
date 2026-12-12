@@ -25,18 +25,22 @@ Description
         [4] chi     mean local scalar dissipation rate of the node [1/s]
         [5..4+nSp]  species mass fractions       [-]
 
-    The table, its axes, the cached species pointers of each block and the
-    saturation counters live in SPUMA pool memory (managed under CUDA), so their raw pointers are
-    valid inside the lambda, like the field data() pointers.
+    The table, its axes and the saturation counters are SPUMA Fields
+    (scalarField, labelField: pool memory by default, managed under CUDA),
+    and the cached species pointers of each block a pool List, so their raw
+    pointers are valid inside the lambda, like the field data() pointers.
 
 \*---------------------------------------------------------------------------*/
 
 #include "flameletTableGPU.H"
 #include "flameletInterpolation.H"
+#include "scalarField.H"
+#include "labelField.H"
+#include "error.H"
 #include "executors.H"
 #include "Atomics.H"
 #include <algorithm>
-#include <cmath>
+#include <cmath>     // fmin/fmax (psi clamp)
 #include <memory>
 #include <vector>
 
@@ -47,28 +51,33 @@ namespace
 
 using Foam::List;
 using Foam::label;
+using Foam::scalar;
+using Foam::scalarField;
+using Foam::labelField;
 using Foam::poolSwitch;
 
 //- Device-visible copy of the table and the saturation counters.
 struct deviceTable
 {
-    List<double> data;          // [nChi*nZvar*nZ * nProps]
-    List<double> zAxis;         // [nZ]
-    List<double> sAxis;         // [nZvar]  (1 node in 2-D mode)
+    scalarField data;           // [nChi*nZvar*nZ * nProps]
+    scalarField zAxis;          // [nZ]
+    scalarField sAxis;          // [nZvar]  (1 node in 2-D mode)
     // Entries whose chi lies below / above the mean-chi range of a (Z, S)
-    // corner with non-zero weight, accumulated while counting is on.
-    // Counted as doubles: exact up to 2^53, unlike a 32-bit label.
-    List<double> saturation;    // [2]
+    // corner with non-zero weight, accumulated while counting is on and
+    // reset after every block read (as the labelField counters of SPUMA
+    // limitTemperature.C); one block holds far fewer than 2^31 entries.
+    labelField saturation;      // [2]
     int nZ, nChi, nZvar, nSp, nProps;
 
     // Species field pointers per block (internal field, each patch), keyed
     // on the block's Z pointer and rewritten only when the pointers change,
-    // so the hot path does no pool allocation.
+    // so the hot path does no pool allocation. Cleared by clearBlockCache()
+    // when the mesh changes.
     struct speciesBlock
     {
-        const double* key;
-        List<double*> ptrs;
-        speciesBlock(const double* k, label n)
+        const scalar* key;
+        List<scalar*> ptrs;
+        speciesBlock(const scalar* k, label n)
         :
             key(k), ptrs(n, nullptr, poolSwitch(true))
         {}
@@ -77,10 +86,10 @@ struct deviceTable
 
     deviceTable(const Foam::flameletTable& t)
     :
-        data(label(t.nChi()*t.nZvar()*t.nZ()*t.nProps()), poolSwitch(true)),
-        zAxis(t.nZ(), poolSwitch(true)),
-        sAxis(t.nZvar(), poolSwitch(true)),
-        saturation(2, 0.0, poolSwitch(true)),
+        data(label(t.nChi()*t.nZvar()*t.nZ()*t.nProps())),
+        zAxis(t.nZ()),
+        sAxis(t.nZvar()),
+        saturation(2, label(0)),
         nZ(t.nZ()), nChi(t.nChi()), nZvar(t.nZvar()),
         nSp(t.nSpecies()), nProps(t.nProps())
     {
@@ -113,16 +122,16 @@ void Foam::flameletTableGPU::finalizeGPU()
 
 void Foam::flameletTableGPU::lookupBlock
 (
-    const double* Z_in,
-    const double* Chi_in,
-    const double* Svar_in,
-    const double* p_in,
-    double* T_out,
-    double* psi_out,
-    double* mu_out,
-    double* rho_out,
-    double* D_out,
-    const UList<double*>& Yptrs,
+    const scalar* Z_in,
+    const scalar* Chi_in,
+    const scalar* Svar_in,
+    const scalar* p_in,
+    scalar* T_out,
+    scalar* psi_out,
+    scalar* mu_out,
+    scalar* rho_out,
+    scalar* D_out,
+    const UList<scalar*>& Yptrs,
     const label n,
     const bool countSaturation
 )
@@ -152,18 +161,18 @@ void Foam::flameletTableGPU::lookupBlock
         );
         blk = table_->speciesBlocks.back().get();
     }
-    List<double*>& Ylist = blk->ptrs;
+    List<scalar*>& Ylist = blk->ptrs;
     if (!std::equal(Yptrs.cbegin(), Yptrs.cend(), Ylist.cbegin()))
     {
         std::copy(Yptrs.cbegin(), Yptrs.cend(), Ylist.begin());
     }
 
     // Everything the lambda uses is captured by value.
-    const double* tableData = table_->data.cdata();
-    const double* Z_axis    = table_->zAxis.cdata();
-    const double* Zvar_axis = table_->sAxis.cdata();
-    double* const* Y_ptrs   = Ylist.cdata();
-    double* saturation = countSaturation ? table_->saturation.data() : nullptr;
+    const scalar* tableData = table_->data.cdata();
+    const scalar* Z_axis    = table_->zAxis.cdata();
+    const scalar* Zvar_axis = table_->sAxis.cdata();
+    scalar* const* Y_ptrs   = Ylist.cdata();
+    label* saturation = countSaturation ? table_->saturation.data() : nullptr;
     const int nChi   = table_->nChi;
     const int nZ     = table_->nZ;
     const int nZvar  = table_->nZvar;
@@ -177,28 +186,28 @@ void Foam::flameletTableGPU::lookupBlock
     // close density with rho = psi*p, write D and scatter the species.
     auto lookup = [=](label i)
     {
-        const double Z   = Z_in[i];
-        const double Chi = Chi_in[i];
+        const scalar Z   = Z_in[i];
+        const scalar Chi = Chi_in[i];
         // Normalised subgrid variance: only meaningful for a 3-D table. In 2-D
         // mode (nZvar==1, Svar_in==nullptr) it uses the single Dirac node and
         // the S weights are (1, 0), so the lookup is bilinear in (Z, chi).
-        const double Svar = (Svar_in && nZvar > 1) ? Svar_in[i] : 0.0;
+        const scalar Svar = (Svar_in && nZvar > 1) ? Svar_in[i] : 0.0;
 
         int    idx[8];
-        double w[8];
+        scalar w[8];
         bool below, above;
         flamelet::stencil(tableData, Z_axis, nZ, Zvar_axis, nZvar, nChi, nProps,
                           Z, Svar, Chi, idx, w, below, above);
         if (saturation)
         {
-            if (below) foamAtomic::AtomicAdd(saturation[0], 1.0);
-            if (above) foamAtomic::AtomicAdd(saturation[1], 1.0);
+            if (below) foamAtomic::AtomicAdd(saturation[0], label(1));
+            if (above) foamAtomic::AtomicAdd(saturation[1], label(1));
         }
 
-        double T = 0, psi = 0, mu = 0, D = 0;
+        scalar T = 0, psi = 0, mu = 0, D = 0;
         for (int k = 0; k < 8; ++k)
         {
-            const double wk  = w[k];
+            const scalar wk  = w[k];
             const int    base = idx[k]*nProps;
             T   += wk*tableData[base + P_T];
             psi += wk*tableData[base + P_PSI];
@@ -219,7 +228,7 @@ void Foam::flameletTableGPU::lookupBlock
 
         for (int sp = 0; sp < nSp; ++sp)
         {
-            double y = 0;
+            scalar y = 0;
             for (int k = 0; k < 8; ++k)
                 y += w[k]*tableData[idx[k]*nProps + P_Y0 + sp];
             Y_ptrs[sp][i] = y;
@@ -231,13 +240,19 @@ void Foam::flameletTableGPU::lookupBlock
 }
 
 
-void Foam::flameletTableGPU::saturationCounts(double counts[2], const bool reset)
+void Foam::flameletTableGPU::saturationCounts(label counts[2], const bool reset)
 {
     counts[0] = counts[1] = 0;
     if (!table_) return;
-    List<double>& s = table_->saturation;
+    labelField& s = table_->saturation;
     counts[0] = s[0]; counts[1] = s[1];
     if (reset) s[0] = s[1] = 0;
+}
+
+
+void Foam::flameletTableGPU::clearBlockCache()
+{
+    if (table_) table_->speciesBlocks.clear();
 }
 
 
