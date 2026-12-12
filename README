@@ -30,7 +30,7 @@ WM_PRECISION_OPTION=DP. Then, in the same environment used for SPUMA:
   ./Allwmake -j 4
 
 Result: $FOAM_USER_LIBBIN/libflameletModels.so, $FOAM_USER_APPBIN/flameletSpumaFoam.
-The .cu kernels are compiled by the SPUMA wmake CUDA rules (nvcc, sm_$NVARCH).
+All sources are .C files compiled like the rest of SPUMA (no .cu, no nvcc).
 
 
 2. Table

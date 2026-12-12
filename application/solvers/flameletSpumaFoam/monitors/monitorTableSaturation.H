@@ -13,7 +13,12 @@ if (monitorTableBounds)
     {
         boundaryEntries += Chi.boundaryField()[patchI].size();
     }
-    scalar sat[4] = {satCells[0], satCells[1], satBoundary[0], satBoundary[1]};
+    // Summed as scalars: the global totals may exceed a 32-bit label.
+    scalar sat[4] =
+    {
+        scalar(satCells[0]), scalar(satCells[1]),
+        scalar(satBoundary[0]), scalar(satBoundary[1])
+    };
     reduce(cells, sumOp<scalar>()); reduce(boundaryEntries, sumOp<scalar>());
     for (scalar& s : sat) reduce(s, sumOp<scalar>());
     Info<< "tableBounds cells=" << cells << " boundaryEntries=" << boundaryEntries
