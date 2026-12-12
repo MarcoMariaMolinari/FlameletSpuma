@@ -40,7 +40,6 @@ Description
 #include "executors.H"
 #include "Atomics.H"
 #include <algorithm>
-#include <cmath>     // fmin/fmax (psi clamp)
 #include <memory>
 #include <vector>
 
@@ -217,8 +216,10 @@ void Foam::flameletTableGPU::lookupBlock
 
         // Safety clamp of psi to [1e-8, 5e-5] s^2/m^2: keeps rho = psi*p in
         // range if a degenerate interpolation gives an out-of-scale psi. It is
-        // inactive for physical gas-phase values.
-        psi = fmin(fmax(psi, 1.0e-8), 5.0e-5);
+        // inactive for physical gas-phase values. Foam::clamp (FOAM_DEVICE,
+        // scalarImpl.H) lets a NaN through, so a non-finite input is not
+        // hidden behind a finite rho.
+        psi = Foam::clamp(psi, scalar(1.0e-8), scalar(5.0e-5));
 
         T_out[i]   = T;
         psi_out[i] = psi;
