@@ -1,12 +1,21 @@
 #!/bin/sh
-# Build in the environment of a SPUMA installation built with CUDA and DP:
-# load the same compilers/modules, source SPUMA etc/bashrc, then ./Allwmake.
-set -eu
-cd "$(dirname "$0")"
-: "${WM_PROJECT_DIR:?Source SPUMA etc/bashrc before running Allwmake}"
-if [ "${WM_PRECISION_OPTION:-}" != DP ] || [ "${have_cuda:-}" != true ]; then
-    echo 'FlameletSpuma requires SPUMA built with have_cuda=true and WM_PRECISION_OPTION=DP.' >&2
+# Build flameletModels (library) and flameletSpumaFoam (solver) with wmake.
+# Works standalone (./Allwmake in a SPUMA environment) and as a SPUMA plugin:
+# placed in $WM_PROJECT_DIR/plugins/<name>, it is built by SPUMA's
+# ./Allwmake-plugins (wmake -all -> ./Allwmake -fromWmake libso).
+# Install location: FOAM_MODULE_PREFIX (bin/, lib/) when set, as for every
+# SPUMA plugin; otherwise FOAM_USER_APPBIN and FOAM_USER_LIBBIN.
+# flameGenerator/ (table generator, Python) is not compiled.
+cd "${0%/*}" || exit                            # Run from this directory
+targetType=libso
+. "${WM_PROJECT_DIR:?}"/wmake/scripts/AllwmakeParseArguments
+
+if [ "${WM_PRECISION_OPTION:-}" != DP ] || [ "${have_cuda:-}" != true ]
+then
+    echo "${PWD##*/}: requires SPUMA built with have_cuda=true and" \
+         "WM_PRECISION_OPTION=DP; not built." 1>&2
     exit 1
 fi
-wmake "$@" libso application/src/flameletModels
-wmake "$@" application/solvers/flameletSpumaFoam
+
+wmake $targetType application/src/flameletModels || exit 1
+wmake application/solvers/flameletSpumaFoam || exit 1

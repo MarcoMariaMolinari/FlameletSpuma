@@ -6,7 +6,7 @@
 // flamelets at a (Z, S) corner with non-zero weight (the lookup then takes the
 // first/last flamelet there). Boundary counts are lookup entries (including
 // coupled/processor patches), not unique physical faces.
-if (monitorTableBounds)
+if (monitorNow)
 {
     scalar cells = Chi.primitiveField().size(), boundaryEntries = 0;
     forAll(Chi.boundaryField(), patchI)

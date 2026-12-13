@@ -31,7 +31,6 @@ public:
     tmp<fvPatchField<vector>> clone(const DimensionedField<vector,volMesh>& f) const override
     { return fvPatchField<vector>::Clone(*this,f); }
     void updateCoeffs() override;
-    void write(Ostream&) const override;
 };
 }
 #endif

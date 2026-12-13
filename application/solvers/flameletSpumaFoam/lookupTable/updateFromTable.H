@@ -37,6 +37,11 @@
         Svar.clamp_max(SvarMax);
     }
 
+    // Table-bound monitors (monitors/*.H): every diagInterval time steps, as
+    // the other diagnostics; each costs GPU reductions and MPI reductions.
+    const bool monitorNow =
+        monitorTableBounds && (runTime.timeIndex() % diagInterval == 0);
+
     #include "monitors/monitorChiInput.H"
     label satCells[2] = {0, 0}, satBoundary[2] = {0, 0};
 
@@ -61,9 +66,9 @@
             muRef.primitiveFieldRef().data(),
             rho.primitiveFieldRef().data(),
             D.primitiveFieldRef().data(),
-            Yptrs, n, monitorTableBounds
+            Yptrs, n, monitorNow
         );
-        if (monitorTableBounds) Foam::flameletTableGPU::saturationCounts(satCells, true);
+        if (monitorNow) Foam::flameletTableGPU::saturationCounts(satCells, true);
     }
 
     // --- boundary patches (same kernel, per patch) ---
@@ -86,10 +91,10 @@
             muRef.boundaryFieldRef()[patchI].data(),
             rho.boundaryFieldRef()[patchI].data(),
             D.boundaryFieldRef()[patchI].data(),
-            Yptrs, nf, monitorTableBounds
+            Yptrs, nf, monitorNow
         );
     }
-    if (monitorTableBounds) Foam::flameletTableGPU::saturationCounts(satBoundary, true);
+    if (monitorNow) Foam::flameletTableGPU::saturationCounts(satBoundary, true);
     #include "monitors/monitorTableSaturation.H"
 
     if (runTime.timeIndex() % diagInterval == 0)

@@ -1,4 +1,5 @@
-// Compressible pressure equation, split form (as in rhoPimpleFoam):
+// Compressible pressure equation: split ddt form of SPUMA rhoPimpleFoam/pEqn.H,
+// flux fvc::flux(rho*HbyA) and corrector ordering of reactingFoam/pEqn.H:
 //   fvc::ddt(rho) + psi*correction(fvm::ddt(p)) - fvm::laplacian(rhorAUf, p)
 //
 // psi = rho_tab/pRef is d(rho)/dp at fixed composition: pressure enters the

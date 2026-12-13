@@ -28,35 +28,37 @@
 
 #include "deviceM.H"
 #include "scalar.H"
+#include "label.H"
 
 namespace flamelet
 {
 
 using Foam::scalar;
+using Foam::label;
 
 // Property column indices (must match Foam::flameletTable::propIndex).
-constexpr int P_T   = 0;
-constexpr int P_PSI = 1;
-constexpr int P_MU  = 2;
-constexpr int P_D   = 3;
-constexpr int P_CHI = 4;
-constexpr int P_Y0  = 5;
+constexpr label P_T   = 0;
+constexpr label P_PSI = 1;
+constexpr label P_MU  = 2;
+constexpr label P_D   = 3;
+constexpr label P_CHI = 4;
+constexpr label P_Y0  = 5;
 
 //- Bracket val on an ascending axis (Z or S): lower jL, upper jH, weights.
 FOAM_DEVICE_I void bracketAxis
 (
-    const scalar* __restrict__ axis, int n, scalar val,
-    int& jL, int& jH, scalar& wL, scalar& wH
+    const scalar* __restrict__ axis, label n, scalar val,
+    label& jL, label& jH, scalar& wL, scalar& wH
 )
 {
     if (n <= 1)            { jL = 0;   jH = 0;   wL = 1.0; wH = 0.0; return; }
     if (val <= axis[0])    { jL = 0;   jH = 1;   wL = 1.0; wH = 0.0; return; }
     if (val >= axis[n-1])  { jH = n-1; jL = n-2; wL = 0.0; wH = 1.0; return; }
 
-    int lo = 0, hi = n - 1;
+    label lo = 0, hi = n - 1;
     while (hi - lo > 1)
     {
-        int mid = (lo + hi) >> 1;
+        label mid = (lo + hi) >> 1;
         if (axis[mid] <= val) lo = mid; else hi = mid;
     }
     jL = lo; jH = hi;
@@ -68,20 +70,20 @@ FOAM_DEVICE_I void bracketAxis
 //- Bracket chi among the K flamelets of one (S, Z) node. c points at the
 //  P_CHI entry of flamelet 0 of that node; consecutive flamelets are 'stride'
 //  scalars apart. Returns -1 (below), +1 (above) or 0 (inside).
-FOAM_DEVICE_I int bracketChi
+FOAM_DEVICE_I label bracketChi
 (
-    const scalar* __restrict__ c, long stride, int K, scalar chi,
-    int& lo, int& hi, scalar& w
+    const scalar* __restrict__ c, label stride, label K, scalar chi,
+    label& lo, label& hi, scalar& w
 )
 {
     const scalar c0 = *c;
     if (chi <= c0) { lo = hi = 0; w = 0.0; return -1; }
     const scalar cK = *(c + (K - 1)*stride);
     if (chi >= cK) { lo = hi = K - 1; w = 0.0; return 1; }
-    int a = 0, b = K - 1;                       // c_a <= chi < c_b
+    label a = 0, b = K - 1;                       // c_a <= chi < c_b
     while (b - a > 1)
     {
-        const int m = (a + b) >> 1;
+        const label m = (a + b) >> 1;
         if (*(c + m*stride) <= chi) a = m; else b = m;
     }
     const scalar ca = *(c + a*stride);
@@ -95,29 +97,29 @@ FOAM_DEVICE_I int bracketChi
 FOAM_DEVICE_I void stencil
 (
     const scalar* __restrict__ table,
-    const scalar* __restrict__ zAxis, int nZ,
-    const scalar* __restrict__ sAxis, int nS,
-    int K, int nProps,
+    const scalar* __restrict__ zAxis, label nZ,
+    const scalar* __restrict__ sAxis, label nS,
+    label K, label nProps,
     scalar Z, scalar S, scalar chi,
-    int idx[8], scalar w[8], bool& below, bool& above
+    label idx[8], scalar w[8], bool& below, bool& above
 )
 {
-    int jZ, iZ, jS, iS;
+    label jZ, iZ, jS, iS;
     scalar wLz, wHz, wLs, wHs;
     bracketAxis(zAxis, nZ, Z, jZ, iZ, wLz, wHz);
     bracketAxis(sAxis, nS, S, jS, iS, wLs, wHs);
-    const int    zI[2] = {jZ, iZ};  const scalar wZ[2] = {wLz, wHz};
-    const int    sI[2] = {jS, iS};  const scalar wS[2] = {wLs, wHs};
-    const long   stride = long(nS)*nZ*nProps;   // flamelet k -> k+1 at a fixed node
+    const label    zI[2] = {jZ, iZ};  const scalar wZ[2] = {wLz, wHz};
+    const label    sI[2] = {jS, iS};  const scalar wS[2] = {wLs, wHs};
+    const label   stride = label(nS)*nZ*nProps;   // flamelet k -> k+1 at a fixed node
     below = above = false;
-    int n = 0;
-    for (int v = 0; v < 2; ++v)
-    for (int d = 0; d < 2; ++d)
+    label n = 0;
+    for (label v = 0; v < 2; ++v)
+    for (label d = 0; d < 2; ++d)
     {
-        const int node = sI[v]*nZ + zI[d];      // node of flamelet 0
+        const label node = sI[v]*nZ + zI[d];      // node of flamelet 0
         const scalar wc = wS[v]*wZ[d];
-        int lo, hi; scalar wh;
-        const int side = bracketChi(table + long(node)*nProps + P_CHI, stride, K, chi, lo, hi, wh);
+        label lo, hi; scalar wh;
+        const label side = bracketChi(table + label(node)*nProps + P_CHI, stride, K, chi, lo, hi, wh);
         if (wc > 0) { below = below || side < 0; above = above || side > 0; }
         idx[n] = lo*nS*nZ + node;  w[n] = wc*(1.0 - wh);  ++n;
         idx[n] = hi*nS*nZ + node;  w[n] = wc*wh;          ++n;

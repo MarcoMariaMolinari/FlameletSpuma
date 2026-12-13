@@ -5,6 +5,7 @@
 #include "executors.H"
 #include "PstreamReduceOps.H"
 #include "addToRunTimeSelectionTable.H"
+#include "interpolationCell.H"
 #include <vector>
 namespace Foam
 {
@@ -24,7 +25,7 @@ void gpuMappedFvPatchVectorField::updateCoeffs()
     {
         local_=mapper_.mode()==mappedPatchBase::NEARESTCELL
             && mapper_.sameRegion() && mapper_.sameWorld()
-            && !mapper_.sampleDatabase() && interpolationScheme_=="cell";
+            && !mapper_.sampleDatabase() && interpolationScheme_==interpolationCell<vector>::typeName;
         // All ranks must select the same branch, including empty inlet patches.
         reduce(local_,andOp<bool>());
         if (local_)
@@ -88,15 +89,5 @@ void gpuMappedFvPatchVectorField::updateCoeffs()
     UPstream::msgType(oldTag);
     this->operator==(values);
     fixedValueFvPatchVectorField::updateCoeffs();
-}
-// Keep checkpoints readable by standard postProcess/ParaView. The solver
-// reinstates the equivalent GPU implementation after reading a mapped patch.
-void gpuMappedFvPatchVectorField::write(Ostream& os) const
-{
-    os.writeEntry("type", type());   // gpuMapped: a restart keeps the GPU gather
-    if (!patchType().empty()) os.writeEntry("patchType",patchType());
-    if (useImplicit()) os.writeEntry("useImplicit","true");
-    mappedPatchFieldBase<vector>::write(os);
-    fvPatchField<vector>::writeValueEntry(os);
 }
 }

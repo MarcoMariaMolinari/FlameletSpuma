@@ -1,5 +1,6 @@
+include $(GENERAL_RULES)/module-path-user
+
 EXE_INC = \
-    $(PFLAGS) $(PINC) \
     -I. \
     -Iio \
     -Igpu \

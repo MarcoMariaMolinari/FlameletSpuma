@@ -2,4 +2,4 @@ io/flameletTable.C
 gpu/flameletTableGPU.C
 boundaryConditions/gpuMapped/gpuMappedFvPatchVectorField.C
 
-LIB = $(FOAM_USER_LIBBIN)/libflameletModels
+LIB = $(FOAM_MODULE_LIBBIN)/libflameletModels

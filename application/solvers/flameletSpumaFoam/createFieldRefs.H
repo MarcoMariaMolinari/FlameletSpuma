@@ -304,6 +304,17 @@ if (buoyancy)
     // p_rgh = p - rho*gh is set after the initial table look-up
     // (flameletSpumaFoam.C), when rho is the tabulated density.
     mesh.setFluxRequired(p_rghPtr().name());
+
+    // A closed domain (no fixed-value or mixed p_rgh patch) needs the
+    // pRefCell/initialMass treatment of buoyantPimpleFoam, which p_rghEqn.H
+    // does not have: stop instead of letting the mass drift.
+    if (p_rghPtr().needReference())
+    {
+        FatalErrorInFunction
+            << "p_rgh has no fixed-value or mixed boundary (closed domain):"
+            << " not supported with buoyancy on (p_rghEqn.H)"
+            << exit(FatalError);
+    }
 }
 
 #include "reconstructCached.H"

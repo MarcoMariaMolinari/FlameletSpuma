@@ -1,13 +1,14 @@
 // Monitor of the chi values that enter the table look-up (internal and
 // boundary values, before the look-up): number of non-finite values (NaN, +-Inf; stops
 // the run) and min/max of the finite values. Log line "tableBounds".
-// Included by lookupTable/updateFromTable.H; active with monitorTableBounds on.
+// Included by lookupTable/updateFromTable.H; active with monitorTableBounds on, every
+// diagInterval time steps (monitorNow, updateFromTable.H).
 // The look-ups that fall outside the table are reported after the look-up by
 // monitors/monitorTableSaturation.H.
 // The reductions run on the GPU through the SPUMA executor (foamExecutor),
 // as SPUMA min(), max() and sum() do (FieldFunctions.C), for fields in the
 // memory pool; other fields use the same expressions on the host.
-if (monitorTableBounds)
+if (monitorNow)
 {
     scalar bad = 0, chiMin = DBL_MAX, chiMax = -DBL_MAX;
     const auto inspectChi = [&](const scalarField& values)

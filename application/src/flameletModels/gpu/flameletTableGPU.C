@@ -66,7 +66,7 @@ struct deviceTable
     // reset after every block read (as the labelField counters of SPUMA
     // limitTemperature.C); one block holds far fewer than 2^31 entries.
     labelField saturation;      // [2]
-    int nZ, nChi, nZvar, nSp, nProps;
+    label nZ, nChi, nZvar, nSp, nProps;
 
     // Species field pointers per block (internal field, each patch), keyed
     // on the block's Z pointer and rewritten only when the pointers change,
@@ -172,11 +172,11 @@ void Foam::flameletTableGPU::lookupBlock
     const scalar* Zvar_axis = table_->sAxis.cdata();
     scalar* const* Y_ptrs   = Ylist.cdata();
     label* saturation = countSaturation ? table_->saturation.data() : nullptr;
-    const int nChi   = table_->nChi;
-    const int nZ     = table_->nZ;
-    const int nZvar  = table_->nZvar;
-    const int nSp    = table_->nSp;
-    const int nProps = table_->nProps;
+    const label nChi   = table_->nChi;
+    const label nZ     = table_->nZ;
+    const label nZvar  = table_->nZvar;
+    const label nSp    = table_->nSp;
+    const label nProps = table_->nProps;
 
     using flamelet::P_T; using flamelet::P_PSI; using flamelet::P_MU;
     using flamelet::P_D; using flamelet::P_Y0;
@@ -192,7 +192,7 @@ void Foam::flameletTableGPU::lookupBlock
         // the S weights are (1, 0), so the lookup is bilinear in (Z, chi).
         const scalar Svar = (Svar_in && nZvar > 1) ? Svar_in[i] : 0.0;
 
-        int    idx[8];
+        label    idx[8];
         scalar w[8];
         bool below, above;
         flamelet::stencil(tableData, Z_axis, nZ, Zvar_axis, nZvar, nChi, nProps,
@@ -204,10 +204,10 @@ void Foam::flameletTableGPU::lookupBlock
         }
 
         scalar T = 0, psi = 0, mu = 0, D = 0;
-        for (int k = 0; k < 8; ++k)
+        for (label k = 0; k < 8; ++k)
         {
             const scalar wk  = w[k];
-            const int    base = idx[k]*nProps;
+            const label    base = idx[k]*nProps;
             T   += wk*tableData[base + P_T];
             psi += wk*tableData[base + P_PSI];
             mu  += wk*tableData[base + P_MU];
@@ -227,10 +227,10 @@ void Foam::flameletTableGPU::lookupBlock
         rho_out[i] = psi*p_in[i];   // ideal gas: rho = psi*p (clamped psi)
         D_out[i]   = D;
 
-        for (int sp = 0; sp < nSp; ++sp)
+        for (label sp = 0; sp < nSp; ++sp)
         {
             scalar y = 0;
-            for (int k = 0; k < 8; ++k)
+            for (label k = 0; k < 8; ++k)
                 y += w[k]*tableData[idx[k]*nProps + P_Y0 + sp];
             Y_ptrs[sp][i] = y;
         }

@@ -53,10 +53,24 @@ std::string toLower(const std::string& s)
     return r;
 }
 
-//- Read a NUL-terminated tag of OS_TAG bytes from a byte cursor.
-std::string osTag(const char* buf, std::size_t& pos)
+//- Stop with a FatalError if n more bytes are not available at pos
+//  (truncated or corrupt SR_k.bin).
+void osCheck(const std::vector<char>& buf, std::size_t pos, std::size_t n)
 {
-    const char* p = buf + pos;
+    if (pos + n > buf.size())
+    {
+        FatalErrorInFunction
+            << "Unexpected end of flamelet file: need " << n << " bytes at offset "
+            << pos << ", file has " << buf.size() << " bytes (truncated SR_k.bin?)"
+            << Foam::exit(Foam::FatalError);
+    }
+}
+
+//- Read a NUL-terminated tag of OS_TAG bytes from a byte cursor.
+std::string osTag(const std::vector<char>& buf, std::size_t& pos)
+{
+    osCheck(buf, pos, OS_TAG);
+    const char* p = buf.data() + pos;
     std::size_t len = 0;
     while (len < std::size_t(OS_TAG) && p[len] != '\0') ++len;
     pos += OS_TAG;
@@ -64,19 +78,21 @@ std::string osTag(const char* buf, std::size_t& pos)
 }
 
 //- Read a little-endian int32 from a byte cursor (memcpy: no aliasing UB).
-std::int32_t osInt(const char* buf, std::size_t& pos)
+std::int32_t osInt(const std::vector<char>& buf, std::size_t& pos)
 {
     std::int32_t v;
-    std::memcpy(&v, buf + pos, sizeof(v));
+    osCheck(buf, pos, sizeof(v));
+    std::memcpy(&v, buf.data() + pos, sizeof(v));
     pos += sizeof(v);
     return v;
 }
 
 //- Read a little-endian double from a byte cursor.
-double osDouble(const char* buf, std::size_t& pos)
+double osDouble(const std::vector<char>& buf, std::size_t& pos)
 {
     double v;
-    std::memcpy(&v, buf + pos, sizeof(v));
+    osCheck(buf, pos, sizeof(v));
+    std::memcpy(&v, buf.data() + pos, sizeof(v));
     pos += sizeof(v);
     return v;
 }
@@ -167,20 +183,19 @@ void Foam::flameletTable::readBinHeader
     // Header is small; read the whole file and parse only the leading records.
     std::istreambuf_iterator<char> beg(is), end;
     std::vector<char> buf(beg, end);
-    const char* b = buf.data();
     std::size_t pos = 0;
-    osTag(b, pos);                       // "version"
-    osTag(b, pos);                       // version string
-    osTag(b, pos);                       // "nc"
-    nc = osInt(b, pos);
-    osTag(b, pos);                       // "mf"
-    const label nZ = osInt(b, pos);
+    osTag(buf, pos);                       // "version"
+    osTag(buf, pos);                       // version string
+    osTag(buf, pos);                       // "nc"
+    nc = osInt(buf, pos);
+    osTag(buf, pos);                       // "mf"
+    const label nZ = osInt(buf, pos);
     zGrid.resize(nZ);
-    for (label i = 0; i < nZ; ++i) zGrid[i] = osDouble(b, pos);
-    osTag(b, pos);                       // "mfv"
-    nVar = osInt(b, pos);
+    for (label i = 0; i < nZ; ++i) zGrid[i] = osDouble(buf, pos);
+    osTag(buf, pos);                       // "mfv"
+    nVar = osInt(buf, pos);
     vGrid.resize(nVar);
-    for (label i = 0; i < nVar; ++i) vGrid[i] = osDouble(b, pos);
+    for (label i = 0; i < nVar; ++i) vGrid[i] = osDouble(buf, pos);
 }
 
 
@@ -199,12 +214,11 @@ void Foam::flameletTable::readFlameletBin
     }
     std::istreambuf_iterator<char> beg(is), end;
     std::vector<char> buf(beg, end);
-    const char* b = buf.data();
     std::size_t pos = 0;
 
     // ---- header ----
-    osTag(b, pos);                       // "version"
-    const std::string ver = osTag(b, pos);
+    osTag(buf, pos);                       // "version"
+    const std::string ver = osTag(buf, pos);
     if (ver != "0.4")
     {
         FatalErrorInFunction
@@ -212,15 +226,15 @@ void Foam::flameletTable::readFlameletBin
             << ": version 0.4 is required."
             << " Regenerate the library." << exit(FatalError);
     }
-    osTag(b, pos);                       // "nc"
-    const label ncSpecies = osInt(b, pos);
-    osTag(b, pos);                       // "mf"
-    const label nZsrc = osInt(b, pos);
+    osTag(buf, pos);                       // "nc"
+    const label ncSpecies = osInt(buf, pos);
+    osTag(buf, pos);                       // "mf"
+    const label nZsrc = osInt(buf, pos);
     std::vector<double> zSrc(nZsrc);
-    for (label i = 0; i < nZsrc; ++i) zSrc[i] = osDouble(b, pos);
-    osTag(b, pos);                       // "mfv"
-    const label nVarSrc = osInt(b, pos);
-    for (label j = 0; j < nVarSrc; ++j) osDouble(b, pos);   // variance grid (axis set in ctor)
+    for (label i = 0; i < nZsrc; ++i) zSrc[i] = osDouble(buf, pos);
+    osTag(buf, pos);                       // "mfv"
+    const label nVarSrc = osInt(buf, pos);
+    for (label j = 0; j < nVarSrc; ++j) osDouble(buf, pos);   // variance grid (axis set in ctor)
 
     // Each stored field is a [nVarSrc][nZsrc] block (variance-major, Z-fastest):
     // node (jVar,iZ) sits at block offset jVar*nZsrc + iZ. In 2-D mode only the
@@ -239,9 +253,9 @@ void Foam::flameletTable::readFlameletBin
     // Read the whole [nVarSrc][nZsrc] block of a field (advances the cursor).
     auto readBlock = [&](std::vector<double>& dst)
     {
-        osTag(b, pos);                   // field name tag
+        osTag(buf, pos);                   // field name tag
         dst.resize(blk);
-        for (std::size_t i = 0; i < blk; ++i) dst[i] = osDouble(b, pos);
+        for (std::size_t i = 0; i < blk; ++i) dst[i] = osDouble(buf, pos);
     };
 
     std::vector<double> Tb, rhob, mub, Db, Chib;
@@ -249,7 +263,7 @@ void Foam::flameletTable::readFlameletBin
     readBlock(rhob);    // density
     readBlock(mub);     // mu
     {
-        const std::string name = osTag(b, pos);
+        const std::string name = osTag(buf, pos);
         if (name != "diffusivity")
         {
             FatalErrorInFunction
@@ -257,10 +271,10 @@ void Foam::flameletTable::readFlameletBin
                 << file << exit(FatalError);
         }
         Db.resize(blk);
-        for (std::size_t i = 0; i < blk; ++i) Db[i] = osDouble(b, pos);
+        for (std::size_t i = 0; i < blk; ++i) Db[i] = osDouble(buf, pos);
     }
     {
-        const std::string name = osTag(b, pos);
+        const std::string name = osTag(buf, pos);
         if (name != "mean_chi")
         {
             FatalErrorInFunction
@@ -268,7 +282,7 @@ void Foam::flameletTable::readFlameletBin
                 << file << exit(FatalError);
         }
         Chib.resize(blk);
-        for (std::size_t i = 0; i < blk; ++i) Chib[i] = osDouble(b, pos);
+        for (std::size_t i = 0; i < blk; ++i) Chib[i] = osDouble(buf, pos);
     }
 
     // Ideal-gas compressibility for every node of the block (all variance slices).
@@ -320,14 +334,14 @@ void Foam::flameletTable::readFlameletBin
     std::vector<bool> foundSpecies(nSp_, false);
     for (label k = 0; k < ncSpecies; ++k)
     {
-        const std::string spName = osTag(b, pos);
+        const std::string spName = osTag(buf, pos);
 
         const auto it = specieIndex_.find(toLower(spName));
         if (it != specieIndex_.end())
         {
             foundSpecies[it->second] = true;
             spb.resize(blk);
-            for (std::size_t i = 0; i < blk; ++i) spb[i] = osDouble(b, pos);
+            for (std::size_t i = 0; i < blk; ++i) spb[i] = osDouble(buf, pos);
             scatter(spb, iY0 + it->second);
         }
         else
